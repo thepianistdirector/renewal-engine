@@ -8,7 +8,7 @@ All strategic boundaries below were confirmed by Lucas on 2026-12-08:
 
 - **12-month north star** (`owner: 2026-12-08-renewal-engine-renewal-engine-north-star-927472`): A local TypeScript/Node CLI with an open recipe format, a differential execution harness, and an initial catalog of 5+ real verified open-source migrations.
 - **First users & contributors** (`owner: 2026-12-08-renewal-engine-renewal-engine-first-users-19d64f`): Open-source maintainers and JS/TS engineering teams first (with Python as the second ecosystem) dealing with painful dependency and framework upgrades.
-- **v0.1 release proof** (`owner: 2026-12-08-renewal-engine-renewal-engine-first-release-p-00a521`): An executable end-to-end CLI running one bounded real migration (Express 4 -> Express 5) against differential characterization fixtures and catching a deliberately broken transformation.
+- **v0.1 release proof** (`owner: 2026-12-08-renewal-engine-renewal-engine-first-release-p-00a521`): An executable end-to-end CLI running one bounded real migration (e.g., Express 4->5 or Pydantic v1->v2) against differential characterization fixtures and catching a deliberately broken transformation. *(Director initial pick for v0.1: Express 4 -> Express 5, with Pydantic v1 -> v2 tracked as the first Python spec quest.)*
 - **Out of scope in year 1** (`owner: 2026-12-08-renewal-engine-renewal-engine-out-of-scope-4ca053`): Automatic merging or unreviewed production migrations, hosted SaaS uploading private code by default, universal day-1 language support, and database-schema or multi-repository migrations until single-repository migrations are proven.
 
 ## Architecture & stack

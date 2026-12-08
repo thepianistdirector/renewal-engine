@@ -1,60 +1,82 @@
 # Renewal Engine
 
-**Turn multi-month, high-anxiety framework upgrades into routine, evidence-backed pull requests you can trust in an afternoon.** Renewal Engine is an open-source (AGPL-3.0), local-first TypeScript/Node CLI, open migration recipe format, and adversarial differential execution harness that helps JS/TS and Python teams modernize aging libraries and frameworks without silently losing the behavior users rely on — keeping 100% of your code on your machine by default.
+![Two machines, one lit amber and one teal, take the same inputs and produce matching outputs](docs/assets/cover.png)
 
-![Renewal Engine: aspirational concept, not an implemented product](assets/vision-concept.png)
+**Upgrade the libraries your software depends on without quietly breaking what your users rely on.**
 
-> **Status (2026-12-08):** Foundation merged: the `renewal` TypeScript/Node 22 CLI scaffold, the recipe manifest contract (exact version pins enforced), and the pinned Express 4.21.2 -> 5.1.0 reference fixture ([#14](https://github.com/thepianistdirector/renewal-engine/pull/14)). The characterization harness, recipe transforms and differential runner (T4–T6 in [Issue #1](https://github.com/thepianistdirector/renewal-engine/issues/1)) are not merged yet; see [PROGRESS.md](PROGRESS.md) and the [12-month roadmap to v1.0](ROADMAP.md). The image above is a vision concept, not a screenshot (see [assets/README.md](assets/README.md)).
+When a big library ships a new major version, many teams stay on the old one for years. Changing the code is not the hard part. The hard part is knowing that nothing your users depend on changed: a redirect that now returns a different code, a cookie that is no longer cleared, an error that is now swallowed. Renewal Engine records how your app behaves today, makes only the narrow code changes the new version needs, runs the old and new app side by side on the same requests, and shows you every difference before you merge. It plants a small deliberate mistake to prove the check would notice one. Everything runs on your own machine; your code is never uploaded. It is free and open source under the [GNU AGPL-3.0](LICENSE).
 
-## Why Renewal Engine exists
+## Who it is for
 
-Software does not stay stuck on Express 4, Pydantic v1, Zod v3, or ESLint 8 because rewriting syntax is hard. It stays stuck because **a green compiler and passing unit tests do not prove behavior survived**. Renewal Engine attacks the real bottleneck:
+Maintainers of open-source projects and teams who build web services in JavaScript or TypeScript and are stuck on an old major version because the upgrade feels risky. Python teams come next, starting with Pydantic. You need to be comfortable running a command in a terminal; you do not need to know how the tool works inside.
 
-1. **Characterization nets:** Capture (and by Q2 auto-discover) real runtime contracts — HTTP statuses, headers, bodies, errors, and side effects — with explicit, narrow normalizers for nondeterministic fields.
-2. **Narrow, idempotent recipes:** Apply deterministic AST/source transforms first, surface ambiguous semantic changes for human review, and guarantee zero-diff (or explicit refusal) on re-run.
-3. **Adversarial differential verification:** Run old and new versions side-by-side in isolated environments and **inject deliberate migration faults ("Truth Score")** so the harness proves it catches subtle regressions before any human reviews the PR.
-4. **Actionable decision dossiers:** Produce exact contract diffs, Markdown/SARIF review summaries, reproduction commands, and clear rollback guidance.
+## How it works
 
-See the full [12-Month Roadmap (Q1 -> Q4)](ROADMAP.md) for how v0.1 ladders to 25+ continuously mutation-tested recipes across JS/TS and Python, auto-characterization, container isolation, and Zero-CVE Legacy Rescue.
+![Four stations: recording, a narrow change, a side-by-side comparison and a report with one flagged row](docs/assets/pipeline.png)
 
-## How to run
+1. **Record.** Send a set of requests to your current app and save what it answers, cleaning only the values that change on every run (dates, ports, session tokens).
+2. **Change.** Apply a recipe: small, exact rewrites for the new version. Anything the recipe is unsure about is listed for a person to review instead of guessed.
+3. **Compare.** Run the old and new app side by side on the same requests. Every difference is sorted into "changed on purpose", "regression" or "not measured". A planted mistake proves the comparison would catch a real one.
+4. **Report.** Get a review and rollback report you can attach to the pull request.
 
-**Prerequisites:** Node.js 22+ and `pnpm` (or `corepack enable`).
+## What works today
 
-Build, test and try the CLI:
+Not much yet for your own app, and we say so plainly. Today you can build the command-line tool from source, list the built-in recipe for Express 4 to 5, and print what it promises to keep the same. Recipe files are checked strictly: a recipe that names a loose version range is refused. A small example Express app ships with tests that run it on real Express 4 (everything works) and on Express 5 without changes (it breaks), which is the gap the tool will close.
+
+## What does not exist yet
+
+Recording your app's behavior, rewriting your code, the side-by-side comparison and the report are all still being built. The first release you can point at a real Express app (v0.1) is planned for mid-February 2027. Other libraries, Python, and running the comparison inside containers come after that. See [PROGRESS.md](PROGRESS.md) for what has landed.
+
+## Try it
+
+You need Node.js 22 or later and `pnpm`. On Node.js 22–24, `corepack enable` provides `pnpm`; Node.js 25 and later no longer bundle Corepack, so install it first with `npm install -g corepack`.
 
 ```sh
-corepack enable
+corepack enable                          # Node.js 25+: npm install -g corepack first
 pnpm install --frozen-lockfile
 pnpm run typecheck
 pnpm test                                # builds dist/ then runs Vitest
 pnpm run cli -- list-recipes             # lists built-in recipes
-pnpm run cli -- inspect express-4-to-5   # shows pins, preserved contracts and fault checks
+pnpm run cli -- inspect express-4-to-5   # shows pins and counts of preserved behaviors and planted-mistake checks
+pnpm run cli -- inspect express-4-to-5 --json   # prints the full recipe, including each preserved behavior
 node scripts/validate-quests.mjs         # validates tanduna/quests.json
 ```
 
-The tests start the reference fixture on real Express 4.21.2 (all documented contracts pass) and show the unmigrated fixture failing on Express 5.1.0. Migrating it (`renewal apply`) and comparing behavior (`renewal verify`) are the next roadmap tasks.
+## Roadmap
 
-## How to contribute
+The full plan, including the 3-year and 5-year view, is in [ROADMAP.md](ROADMAP.md).
 
-You can contribute directly via a **GitHub Pull Request** today, or via **[Tanduna](https://tanduna.com)** once the public project listing goes live at launch:
+**Next 3 months**, in waves of about two weeks:
 
-1. **Pick a scoped quest:** Browse [tanduna/quests.json](tanduna/quests.json) (10 well-scoped quests laddering directly into Q1–Q3 milestones) or open [GitHub `quest` issues](https://github.com/thepianistdirector/renewal-engine/issues?q=is%3Aissue+is%3Aopen+label%3Aquest). New here? Start with [`good first issue`](https://github.com/thepianistdirector/renewal-engine/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22).
-2. **Read the contract & validation invariants:** Check [CONTRIBUTING.md](CONTRIBUTING.md), [AGENTS.md](AGENTS.md), and the [validation skill](.agents/skills/renewal-engine-validation/SKILL.md).
-3. **Build test-first in a focused branch/fork:** Stay inside the quest's `scope_paths`, reproduce a failing check/test before implementing, and run the quest's `test_command`.
-4. **Open a PR (or submit via Tanduna):** Quote exact command outputs for every acceptance criterion and state any unrun checks honestly.
+| Wave | Dates | True once it is done |
+|---|---|---|
+| Start now | open | Two specs that need nothing else first: the Pydantic v1 to v2 migration and a formal schema for recipe files. |
+| 1. Record what the app does today | Dec 9 – Dec 22 | Anyone can record how the Express 4 example app behaves as a replayable file and check a live app against it. |
+| 2. Catch the edge cases that break real apps | Dec 23 – Jan 5 | Recordings cover query parsing, cookies and async errors, flaky recordings are detected, and a starter recording can be drafted from an app's routes. |
+| 3. Find every line that must change | Jan 6 – Jan 19 | `renewal plan` lists every Express 4 call that must change and every risky pattern a person must review, without touching any file. |
+| 4. Apply the change safely | Jan 20 – Feb 2 | `renewal apply` rewrites an Express 4 app narrowly and repeatably, and the migrated example app boots on Express 5. |
+| 5. Prove behavior survived (v0.1) | Feb 3 – Feb 16 | `renewal verify` runs old and new side by side, flags every changed behavior, proves it catches a planted mistake, and writes a review and rollback report. |
+| 6. Recipes anyone can write | Feb 17 – Mar 2 | An outside contributor can write and check a new recipe with a guide and one command, the Zod 3 to 4 recipe exists, and every report carries a score for planted mistakes caught. |
 
-## Scope guardrails (Year 1)
+**Next 12 months:** v0.1 for Express in February; Zod, ESLint, containers and the first Python recipe (Pydantic) by May; 15 recipes, a planted-mistake score on every report and 25 volunteer open-source pilots by August; v1.0 with more than 25 continuously tested recipes, `renewal audit` and chained upgrades by November.
 
-- **Local-first & private by default:** Your code and credentials stay under your control; zero hosted SaaS uploads by default.
-- **Human review required:** No automatic merging or unreviewed production migrations.
-- **Depth before sprawl:** JS/TS first, Python second — prove deep behavioral reliability before opening a universal language free-for-all.
-- **Single-repo mastery first:** Database-schema and multi-repository migrations stay deferred until single-repo upgrades are rock-solid.
+**In 3 years:** library authors ship a tested recipe with each major release, and the catalog covers more than 200 migrations. **In 5 years:** falling behind on dependencies stops being normal, for small nonprofits as much as for large companies.
 
-## Existing foundations we learn from
+## How you can help
 
-- [OpenRewrite](https://docs.openrewrite.org/) — related automated refactoring ecosystem (reference only, not a partner or endorsement).
+Pick a task from the [GitHub `quest` issues](https://github.com/thepianistdirector/renewal-engine/issues?q=is%3Aissue+is%3Aopen+label%3Aquest) or from the project on [Tanduna](https://tanduna.com). Each one says why it matters, which files you may touch, the commands to run and how it will be checked; [`good first issue`](https://github.com/thepianistdirector/renewal-engine/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22) marks the easiest. Read [CONTRIBUTING.md](CONTRIBUTING.md) and [AGENTS.md](AGENTS.md), write the failing test first, keep the change small, and paste the real command output into your pull request. Maintainers review every change before it merges. If you know Pydantic, Zod or ESLint well, the migration specs are a good way in.
+
+## Ground rules for year one
+
+- Nothing merges automatically; a person reviews every migration.
+- Your code stays on your machine. No hosted service receives it by default.
+- JavaScript and TypeScript first, Python second.
+- Upgrades across several repositories and database-schema changes wait until single-repository upgrades are proven.
+
+## Related work
+
+- [OpenRewrite](https://docs.openrewrite.org/): automated refactoring for the JVM ecosystem (reference only, not a partner or endorsement).
 
 ## License
 
-Published under [GNU AGPL-3.0](LICENSE). See [CONTRIBUTING.md](CONTRIBUTING.md) for attribution and contribution guidelines.
+[GNU AGPL-3.0](LICENSE). Image credits and prompts: [docs/assets/IMAGES.md](docs/assets/IMAGES.md).

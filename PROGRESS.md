@@ -4,19 +4,21 @@ Last updated: 2026-12-08
 
 ## Current stage
 
-Transitioning from founding planning repository (`f434e00`) to contributor-ready open-source project and v0.1 implementation (TypeScript/Node 22 local CLI; director's initial reference migration pick: Express 4 -> 5).
+Foundation merged (CLI scaffold, recipe manifest contract, pinned Express 4.21.2 -> 5.1.0 reference app). The next three months are planned as six waves of quests ([ROADMAP.md](ROADMAP.md), [tanduna/quests.json](tanduna/quests.json)), each a GitHub `quest` issue and a Tanduna task. v0.1 is planned for wave 5 (Feb 3–16, 2027).
 
-## Milestones
+## Waves
 
-| Wave | Milestone | Status | Notes |
+| Wave | Dates | Status | Quests |
 | --- | --- | --- | --- |
-| Prep | Contributor readiness & governance (T1–T2) | Done | PR #2 (governance + CI + `review-bound`, `e91ea39`) and PR #11 (Q1–Q4 roadmap, README, CONTRIBUTING, 10 Tanduna quests, `53da567`) merged |
-| W1 | Know what must survive (T3–T4) | In progress | T3 (CLI scaffold, manifest contract, pinned Express 4 -> 5 fixture) in PR #14; T4 harness parked on `task/T4` (closed PR #15, unreviewed) |
-| W2 | Understand and propose a narrow change (T5) | Planned | Affected-code mapper + deterministic Express 4 -> 5 recipe (unreviewed draft parked on `task/T5-wip`) |
-| W3 | Compare behavior, including failures (T6) | Planned | Differential runner + fault-sensitivity check + review/rollback report (v0.1 proof) |
-| W4 | Recipes other maintainers can trust (Q2) | Planned | Open Recipe Kit v1, Auto-Characterization, container isolation, Python ecosystem launch |
-| W5 | Modernize connected systems carefully (Q4+) | Deferred (post single-repo) | Staged multi-repo ordering & data recovery (deferred per owner scope decision) |
-| W6 | An ecosystem that stays maintainable (Q3–Q4) | Planned | 25+ continuously mutation-tested recipes, Adversarial Truth Score, >70% OSS pilot merge bar |
+| Start now | open | Open | RE-Q02 (Pydantic spec), RE-Q03 (recipe JSON Schema); published on Tanduna |
+| 1. Record what the app does today | Dec 9 – Dec 22, 2026 | Next | RE-Q11–RE-Q17 (#16–#22) |
+| 2. Catch the edge cases that break real apps | Dec 23 – Jan 5 | Planned | RE-Q01, RE-Q18–RE-Q21, RE-Q10 |
+| 3. Find every line that must change | Jan 6 – Jan 19 | Planned | RE-Q22–RE-Q28, RE-Q04, RE-Q05 |
+| 4. Apply the change safely | Jan 20 – Feb 2 | Planned | RE-Q29–RE-Q32 |
+| 5. Prove behavior survived (v0.1) | Feb 3 – Feb 16 | Planned | RE-Q33–RE-Q39, RE-Q06 |
+| 6. Recipes anyone can write | Feb 17 – Mar 2 | Planned | RE-Q40–RE-Q44, RE-Q07, RE-Q08, RE-Q09 |
+
+Earlier unreviewed drafts of the harness (`task/T4`, closed PR #15) and the recipe mapper (`task/T5-wip`) are parked; their work is now split into wave 1, 3 and 4 quests.
 
 ## Baseline & merged PRs
 

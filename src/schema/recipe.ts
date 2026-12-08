@@ -53,6 +53,15 @@ const NON_EMPTY_STRING_FIELDS: ReadonlyArray<keyof RecipeManifest> = [
 
 const ALLOWED_ECOSYSTEMS = new Set<string>(['js-ts', 'python']);
 
+// Exact versions only: a pin must never float.
+// js-ts: full SemVer 2.0.0 (MAJOR.MINOR.PATCH with optional prerelease/build).
+// python: PEP 440 public version without specifiers or wildcards.
+const EXACT_VERSION_RE: Record<Ecosystem, RegExp> = {
+  'js-ts':
+    /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$/,
+  python: /^(?:\d+!)?\d+(?:\.\d+)*(?:(?:a|b|rc)\d+)?(?:\.post\d+)?(?:\.dev\d+)?$/,
+};
+
 export function validateRecipeManifest(input: unknown): ValidationResult {
   const errors: string[] = [];
 
@@ -71,6 +80,16 @@ export function validateRecipeManifest(input: unknown): ValidationResult {
 
   if (typeof m.ecosystem !== 'string' || !ALLOWED_ECOSYSTEMS.has(m.ecosystem)) {
     errors.push(`"ecosystem" must be one of: ${[...ALLOWED_ECOSYSTEMS].join(', ')}`);
+  } else {
+    const exact = EXACT_VERSION_RE[m.ecosystem as Ecosystem];
+    for (const pinField of ['pinnedBaselineVersion', 'pinnedTargetVersion'] as const) {
+      const val = m[pinField];
+      if (typeof val === 'string' && val.trim().length > 0 && !exact.test(val)) {
+        errors.push(
+          `"${pinField}" must be an exact ${m.ecosystem} version (no ranges, tags or wildcards), got "${val}"`,
+        );
+      }
+    }
   }
 
   for (const listField of ['preservedContracts', 'outOfScope'] as const) {

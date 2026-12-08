@@ -73,7 +73,6 @@ describe('Explicit nondeterminism normalizers', () => {
 
 describe('Express 4 characterization suite (W1-T2)', () => {
   it('passes all 8 characterization cases against pinned Express 4.21.2 baseline', async () => {
-    // @ts-expect-error fixture is plain ESM JS
     const { createApp } = await import('../fixtures/express-4-to-5/app.mjs');
     const express4Mod = await import('express4');
     const app = createApp(express4Mod.default);

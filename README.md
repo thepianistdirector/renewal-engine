@@ -1,67 +1,56 @@
 # Renewal Engine
 
-**Help entire software ecosystems modernize without losing the behavior people rely on.**
-
-The hardest software to replace is the software that already does thousands of invisible things correctly.
+Renewal Engine is an open-source, local-first TypeScript/Node CLI and open migration recipe system that helps maintainers upgrade aging libraries and frameworks without silently losing behavior people rely on — pairing narrow deterministic transforms with differential characterization runs that catch subtle regressions a green build would miss.
 
 ![Renewal Engine: aspirational concept, not an implemented product](assets/vision-concept.png)
 
-> This is a public planning repository. There is no product implementation or playable build yet. The image is an AI-generated vision reference, not a screenshot. All waves and tasks are proposed; no completed work, community approval or funding is implied.
+> **Status (2026-12-08):** Active early build toward **v0.1**. Governance, roadmap, validation invariants, and contributor quests are live; the v0.1 CLI and initial Express 4 -> Express 5 reference migration are currently under active development (tracked in [Issue #1](https://github.com/thepianistdirector/renewal-engine/issues/1) and [PROGRESS.md](PROGRESS.md)). The image above is a vision concept, not a screenshot (see [assets/README.md](assets/README.md)).
 
-## The mission
+## What v0.1 is proving
 
-Build an open modernization system that helps teams understand existing behavior, propose narrow changes and compare the results. Combine deterministic transformations, AI-assisted patches and reproducible evidence so useful old software can keep evolving.
+1. **Pin a real migration:** Express 4 -> Express 5 on a self-contained reference fixture with explicit preserved contracts and non-goals.
+2. **Capture characterization fixtures:** Deterministic HTTP inputs, outputs, headers, and error paths with narrow, explicit nondeterministic normalizers.
+3. **Transform narrowly & idempotently:** Apply deterministic migration rules, flag unsupported patterns for human review, and guarantee zero-diff (or explicit refusal) on re-run.
+4. **Prove differential sensitivity:** Execute baseline and transformed candidate in isolated processes, report expected changes vs. regressions vs. unmeasured behavior, and **catch a deliberately broken transformation** alongside clear rollback guidance.
 
-Choose a migration, map the affected behavior, capture representative fixtures, propose a transformation, run old and new versions against the same cases, inspect the differences and adopt changes through normal review.
+## How to run
 
-## Who this is for
+**Prerequisites:** Node.js 22+ and `pnpm` (or `corepack enable`).
 
-Maintainers and engineering teams with aging libraries, frameworks and business-critical applications.
+Validate repository quests and metadata today:
 
-## The first thing we want to prove
+```sh
+node scripts/validate-quests.mjs
+```
 
-One well-scoped library or framework upgrade in an approved open-source fixture, with a deliberately wrong transformation that the behavior comparison must catch.
+Once the v0.1 TypeScript scaffold lands (Issue #1, T3–T6), local build and verification run with:
 
-A green test suite may miss the behavior that matters. Document coverage gaps and observed contracts; use deliberate wrong changes to test the checks. Never claim general semantic equivalence for arbitrary programs.
+```sh
+pnpm install
+pnpm run typecheck
+pnpm test
+```
 
-## What this could become
+## How to contribute
 
-A shared library of migration recipes, behavior fixtures and compatibility knowledge across languages and ecosystems, usable locally on private code as well as public projects.
+You can contribute either through **[Tanduna](https://tanduna.com/projects/renewal-engine)** or directly via a **GitHub Pull Request**:
 
-Automated refactoring already has mature foundations. The proposed contribution joins source understanding, differential behavior checks, migration planning and reviewable AI patches into a maintainable end-to-end workflow.
+1. **Pick a scoped quest:** Browse [tanduna/quests.json](tanduna/quests.json) or open [GitHub `quest` issues](https://github.com/thepianistdirector/renewal-engine/issues?q=is%3Aissue+is%3Aopen+label%3Aquest) (look for [`good first issue`](https://github.com/thepianistdirector/renewal-engine/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22) to get started quickly).
+2. **Read the project contract & invariants:** Check [CONTRIBUTING.md](CONTRIBUTING.md), [AGENTS.md](AGENTS.md), and the [validation skill](.agents/skills/renewal-engine-validation/SKILL.md).
+3. **Build test-first in a focused branch/fork:** Keep changes strictly inside the quest's `scope_paths`, add a failing test before your fix/feature, and run the quest's `test_command`.
+4. **Open a PR (or submit via Tanduna):** Include exact command outputs for every acceptance criterion and list any unrun checks honestly.
 
-## Why build it together
+## Scope boundaries (Year 1)
 
-Maintainers can contribute one migration recipe, one tricky fixture or one language adapter. Thousands of small, well-tested contributions can reduce repeated migration work across an ecosystem.
+- **Local-first by default:** Repositories and credentials stay on your machine; no automatic upload of private code to a hosted service.
+- **Human review required:** No automatic merging or unreviewed production migrations.
+- **Focused ecosystems first:** JS/TS first, Python second — not universal day-1 language support.
+- **Single-repo before multi-repo/DB:** Database schema and multi-repository migrations stay deferred until single-repo migrations are solid.
 
-We are looking for founding maintainers and contributors who can make one small, reviewable part real. Bring a concrete use case, a difficult test case, an interface sketch or a focused patch. If you use a coding agent, give it one agreed task and review its result. Accepted work matters more than generated volume.
+## Existing foundations we learn from
 
-## Build the first useful piece with us
+- [OpenRewrite](https://docs.openrewrite.org/) — related automated refactoring ecosystem (reference only, not a partner or endorsement).
 
-Start with [Renewal Engine on Tanduna](https://tanduna.com/projects/renewal-engine) and the [first task: Select and document the reference migration](https://tanduna.com/p/renewal-engine/tasks/tsk_17cb9d58845743cb4d031739f78f3ab1). Bring a concrete use case, a difficult fixture or time to review a small contribution. An agent can help do the work; a maintainer still checks that the result meets the agreed task.
+## License
 
-1. Pick one task from the [six-wave roadmap](ROADMAP.md) and [twelve task contracts](TASKS.md), then agree its scope and prerequisites.
-2. Read its exact repository/base, preferred model and fallback, required skills, testing procedure and acceptance flow.
-3. Work on the accepted revision and return a focused patch or artifact with evidence another contributor can reproduce.
-
-The first milestone is **Know what must survive**: Choose one migration and define its behavior boundary.
-
-The complete [contribution guide](CONTRIBUTING.md) includes two public downloads: the [shared contribution skill](https://raw.githubusercontent.com/thepianistdirector/context-harbor/a288bac1ff8bf87fe382ee6bf15ace4c0a090cbd/.agents/skills/tanduna-contribution/SKILL.md) and [Renewal Engine validation skill](https://raw.githubusercontent.com/thepianistdirector/renewal-engine/8af461149e2c4b6b3b17d54a10b3559168f8b32f/.agents/skills/renewal-engine-validation/SKILL.md). Both are pinned to exact Git commits. Every task selects GPT-6 Astra or Claude Fable 5.1 as preferred model and the other as fallback, with Medium or High effort stated explicitly.
-
-This repository currently contains the proposal, concept art, roadmap, task contracts and contribution skills. It does not yet contain a working product. Future implementation tasks remain dependent on earlier results and a maintainer-approved execution baseline. The written contract describes what contributors must satisfy; it does not claim every corresponding Tanduna enforcement feature is already live.
-
-## What we are not promising
-
-No automatic merging or production migration, private-code upload by default, universal language support or a guarantee that an upgrade has no regressions.
-
-There is no delivery date, token target, paid offer or crowdfunding campaign here. Community interest does not guarantee a finished product. The next milestone depends on contributors, maintainer capacity and evidence from the previous one.
-
-## Existing work we should learn from
-
-- [OpenRewrite](https://docs.openrewrite.org/)
-
-These are related foundations and references, not partners or endorsements. We should reuse compatible components or contribute upstream when that is the better route. This proposal does not claim that its individual ingredients are unprecedented. Dependencies and their licenses will be evaluated before adoption.
-
-## License and contribution
-
-This repository is published under [GNU AGPL-3.0](LICENSE). See [CONTRIBUTING.md](CONTRIBUTING.md) for the proposed contribution workflow and [the image note](assets/README.md) for concept provenance.
+Published under [GNU AGPL-3.0](LICENSE). See [CONTRIBUTING.md](CONTRIBUTING.md) for attribution and contribution guidelines.

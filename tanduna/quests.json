@@ -1,0 +1,201 @@
+{
+  "schema_version": 1,
+  "project": "renewal-engine",
+  "name": "Renewal Engine",
+  "repository": "https://github.com/thepianistdirector/renewal-engine",
+  "tanduna_url": "https://tanduna.com/projects/renewal-engine",
+  "license": "AGPL-3.0",
+  "quests": [
+    {
+      "id": "RE-Q01",
+      "title": "Add Express 4 -> 5 edge-case characterization fixtures (query parser, cookies, async errors)",
+      "objective": "Expand the Express 4 -> 5 characterization fixture suite with subtle behavioral edge cases that compile cleanly on Express 5 yet break real apps: default req.query parser differences, res.clearCookie option behavior, and rejected-promise error forwarding.",
+      "acceptance_criteria": [
+        "Add at least 3 new deterministic HTTP fixture cases under fixtures/express-4-to-5/cases/.",
+        "Explicitly normalize any nondeterministic fields (such as Date or ETag headers) rather than ignoring whole headers.",
+        "Include at least one negative/fault test proving a deliberate behavioral regression in the new cases fails the runner.",
+        "All characterization tests pass cleanly via pnpm test."
+      ],
+      "scope_paths": [
+        "fixtures/express-4-to-5/",
+        "tests/characterization.test.ts"
+      ],
+      "test_command": "pnpm run typecheck && pnpm test",
+      "expected_deliverable": "A focused PR adding the fixture cases, narrow normalizer rules if needed, and passing plus fault-sensitivity tests.",
+      "difficulty": "starter",
+      "milestone": "W1",
+      "depends_on": [
+        "T4"
+      ],
+      "good_first_issue": true,
+      "github_issue": "https://github.com/thepianistdirector/renewal-engine/issues/3"
+    },
+    {
+      "id": "RE-Q02",
+      "title": "Document reference migration spec for Python Pydantic v1 -> v2",
+      "objective": "Design the second ecosystem reference migration (Python: Pydantic v1 -> v2) by pinning an open-source sample fixture, runtime versions, behavioral contracts to preserve, and a deliberately wrong transformation the differential check must reject.",
+      "acceptance_criteria": [
+        "Create docs/migrations/pydantic-v1-to-v2.md pinning Python version, Pydantic v1.x and v2.x exact versions, and compatible OSS license.",
+        "List at least 5 concrete breaking API/behavior changes (e.g., .dict() -> .model_dump(), @validator -> @field_validator, orm_mode -> from_attributes, strict coercion differences).",
+        "Specify preserved contracts, explicitly out-of-scope features, and at least one deliberately broken patch that must be caught by differential testing."
+      ],
+      "scope_paths": [
+        "docs/migrations/pydantic-v1-to-v2.md"
+      ],
+      "test_command": "git diff --check",
+      "expected_deliverable": "A self-contained migration specification PR ready for a follow-up Python fixture and recipe implementation.",
+      "difficulty": "starter",
+      "milestone": "W1",
+      "depends_on": [],
+      "good_first_issue": true,
+      "github_issue": "https://github.com/thepianistdirector/renewal-engine/issues/4"
+    },
+    {
+      "id": "RE-Q03",
+      "title": "Add JSON Schema and validation tests for recipe manifests",
+      "objective": "Publish a formal JSON Schema for Renewal Engine migration recipe manifests and add unit tests verifying that invalid or underspecified manifests fail with clear diagnostics.",
+      "acceptance_criteria": [
+        "Add schemas/recipe-manifest.schema.json covering id, name, ecosystem, supported baseline/target semver ranges, pinned runtime constraints, transforms, and declared out-of-scope patterns.",
+        "Validate the bundled Express 4 -> 5 manifest against the schema in tests/recipe-schema.test.ts.",
+        "Add negative tests verifying missing version ranges, invalid semver bounds, or missing fault-sensitivity hooks are rejected with actionable error messages."
+      ],
+      "scope_paths": [
+        "schemas/recipe-manifest.schema.json",
+        "src/schema/",
+        "tests/recipe-schema.test.ts"
+      ],
+      "test_command": "pnpm run typecheck && pnpm test",
+      "expected_deliverable": "A focused PR adding the schema file and positive/negative validation tests.",
+      "difficulty": "starter",
+      "milestone": "W4",
+      "depends_on": [
+        "T3"
+      ],
+      "good_first_issue": true,
+      "github_issue": "https://github.com/thepianistdirector/renewal-engine/issues/5"
+    },
+    {
+      "id": "RE-Q04",
+      "title": "Add req.host port-semantics detector to the Express 4 -> 5 mapper",
+      "objective": "Detect req.host property accesses whose semantics change in Express 5 (retaining the port number instead of stripping it), link them to the Express 5 breaking change, and surface them for human review with a suggested req.hostname migration path.",
+      "acceptance_criteria": [
+        "Mapper flags req.host property accesses with exact file, line, and rationale without false positives on req.hostname or comments/strings.",
+        "Unsupported or ambiguous receiver names are surfaced in the review queue rather than silently rewritten.",
+        "Repeated runs are idempotent and leave unrelated code untouched.",
+        "Unit tests fail before the change and pass after."
+      ],
+      "scope_paths": [
+        "src/recipes/express-4-to-5.ts",
+        "src/engine/mapper.ts",
+        "tests/recipe-express-4-to-5.test.ts"
+      ],
+      "test_command": "pnpm run typecheck && pnpm test",
+      "expected_deliverable": "A focused PR adding req.host detection, review guidance, and regression tests.",
+      "difficulty": "intermediate",
+      "milestone": "W2",
+      "depends_on": [
+        "T5"
+      ],
+      "good_first_issue": false,
+      "github_issue": "https://github.com/thepianistdirector/renewal-engine/issues/6"
+    },
+    {
+      "id": "RE-Q05",
+      "title": "Add Express 4 -> 5 wildcard route (*) transform with unsupported-pattern reporting",
+      "objective": "Extend the deterministic Express 4 -> 5 migration recipe to rewrite static wildcard route patterns (app.get('*', ...), router.all('/files/*', ...)) to Express 5 / path-to-regexp v8 named splat syntax (/*splat), while flagging dynamic or regex-based wildcard routes for human review.",
+      "acceptance_criteria": [
+        "Deterministically rewrites simple string-literal wildcard routes without altering unrelated route handlers or formatting.",
+        "Surfaces regex or variable-constructed route patterns as manual_review_required with file/line context.",
+        "Applying the recipe twice produces zero additional diff (strictly idempotent).",
+        "Unit tests cover literal wildcards, already-migrated /*splat routes, and unsupported dynamic expressions."
+      ],
+      "scope_paths": [
+        "src/recipes/express-4-to-5.ts",
+        "tests/recipe-express-4-to-5.test.ts"
+      ],
+      "test_command": "pnpm run typecheck && pnpm test",
+      "expected_deliverable": "A focused PR implementing the wildcard route transform, manual-review surfacing, and idempotence tests.",
+      "difficulty": "intermediate",
+      "milestone": "W2",
+      "depends_on": [
+        "T5"
+      ],
+      "good_first_issue": false,
+      "github_issue": "https://github.com/thepianistdirector/renewal-engine/issues/7"
+    },
+    {
+      "id": "RE-Q06",
+      "title": "Add Markdown PR summary and SARIF exporters for differential reports",
+      "objective": "Allow maintainers to export differential verification results into a concise Markdown PR summary and a SARIF 2.1.0 artifact for regression and manual-review findings.",
+      "acceptance_criteria": [
+        "Add --format markdown and --format sarif options to renewal verify while keeping default JSON/human CLI output intact.",
+        "Markdown output clearly separates expected changes, regressions, unmeasured behavior, fault-sensitivity result, and rollback instructions.",
+        "SARIF output validates against SARIF 2.1.0 structure and includes exact file/line locations for findings.",
+        "Unit tests cover both clean passes and regression-detected reports."
+      ],
+      "scope_paths": [
+        "src/engine/report.ts",
+        "src/cli.ts",
+        "tests/report-exporters.test.ts"
+      ],
+      "test_command": "pnpm run typecheck && pnpm test",
+      "expected_deliverable": "A focused PR adding both exporters, CLI flag wiring, and structural tests.",
+      "difficulty": "intermediate",
+      "milestone": "W3",
+      "depends_on": [
+        "T6"
+      ],
+      "good_first_issue": false,
+      "github_issue": "https://github.com/thepianistdirector/renewal-engine/issues/8"
+    },
+    {
+      "id": "RE-Q07",
+      "title": "Add second TypeScript recipe: Zod v3 -> v4 starter recipe and fixtures",
+      "objective": "Prove that Renewal Engine's recipe format generalizes beyond Express by adding a bounded Zod v3 -> v4 migration recipe, a minimal pinned fixture app, characterization cases, and a deliberately broken transform caught by the differential runner.",
+      "acceptance_criteria": [
+        "Add fixtures/zod-v3-to-v4/ with pinned baseline/target versions and deterministic characterization fixtures.",
+        "Implement src/recipes/zod-v3-to-v4.ts covering at least 3 concrete breaking API changes with idempotence verified.",
+        "Prove end-to-end differential pass on the clean recipe and differential failure on a deliberately broken variant."
+      ],
+      "scope_paths": [
+        "fixtures/zod-v3-to-v4/",
+        "src/recipes/zod-v3-to-v4.ts",
+        "tests/recipe-zod-v3-to-v4.test.ts"
+      ],
+      "test_command": "pnpm run typecheck && pnpm test",
+      "expected_deliverable": "A focused PR adding the second verified JS/TS recipe and end-to-end differential tests.",
+      "difficulty": "intermediate",
+      "milestone": "W4",
+      "depends_on": [
+        "T6"
+      ],
+      "good_first_issue": false,
+      "github_issue": "https://github.com/thepianistdirector/renewal-engine/issues/9"
+    },
+    {
+      "id": "RE-Q08",
+      "title": "Add optional container isolation adapter (Docker/Podman) for differential runs",
+      "objective": "Provide an opt-in container runner backend (--isolation container) so maintainers can execute baseline and candidate fixtures with strict filesystem and network isolation while keeping local child-process isolation as the zero-setup default.",
+      "acceptance_criteria": [
+        "Define a clean ExecutionBackend interface (process default, container opt-in) without breaking existing local CLI behavior.",
+        "Container backend mounts fixture code read-only, disables outbound network (--network=none), and cleans up containers on exit or timeout.",
+        "Fails with a clear, actionable error if Docker/Podman is unavailable when --isolation container is requested.",
+        "Unit tests verify command construction, timeout cleanup, and missing-runtime error handling without requiring Docker in default CI."
+      ],
+      "scope_paths": [
+        "src/engine/isolation/",
+        "src/engine/diff-runner.ts",
+        "tests/isolation-container.test.ts"
+      ],
+      "test_command": "pnpm run typecheck && pnpm test",
+      "expected_deliverable": "A focused PR introducing the ExecutionBackend abstraction, container adapter, and unit tests.",
+      "difficulty": "advanced",
+      "milestone": "W4",
+      "depends_on": [
+        "T6"
+      ],
+      "good_first_issue": false,
+      "github_issue": "https://github.com/thepianistdirector/renewal-engine/issues/10"
+    }
+  ]
+}

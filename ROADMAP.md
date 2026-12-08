@@ -1,95 +1,74 @@
 # Renewal Engine Roadmap
 
-## The Vision: End the Fear of Upgrading Software
+![Two machines, one lit amber and one teal, take the same inputs and produce matching outputs](docs/assets/cover.png)
 
-Tens of millions of production repositories — critical open-source libraries, healthcare and financial backends, small-team SaaS products, and everyday developer tools — are frozen on dead major versions (Express 4, Pydantic v1, Zod v3, ESLint 8, SQLAlchemy 1.4, React 17/18).
+**What changes for people who use it:** upgrading a library your software depends on stops being a risky, months-long project and becomes a pull request you can review in an afternoon, with proof that what your users rely on still works.
 
-They are not stuck because syntax is hard to rewrite. Codemods and coding agents can rewrite syntax in minutes. They are stuck because **nobody trusts an upgrade whose only proof is "it compiles and unit tests pass."** Every experienced team has watched a "green" upgrade silently break redirect status codes, query parsing, auth cookies, validation coercion, or async error handling in production. So teams freeze dependencies for years, pile up unpatched CVEs, lose velocity, and eventually gamble on a multi-month rewrite.
+Teams stay on old major versions (Express 4, Pydantic v1, Zod 3, ESLint 8) for years. Rewriting the code is not the hard part; tools and coding assistants do that in minutes. The hard part is trusting the result, because "it compiles and the tests pass" does not catch a redirect that now returns a different code, a cookie that is no longer cleared, or an error that is now swallowed. Renewal Engine records how your app behaves today, makes only the narrow changes the new version needs, runs the old and new app side by side on the same requests, and shows you every difference before you merge. It plants a small deliberate mistake to prove the check is paying attention. Everything runs on your machine.
 
-**What Renewal Engine changes for the people who use it:**
-Major library and framework upgrades stop being multi-month, high-anxiety rewrites and become **routine, evidence-backed pull requests you can trust in an afternoon — running 100% locally by default on your own machine with zero code uploaded unless you explicitly opt in to a configured AI lane.**
+This page is the plan. [PROGRESS.md](PROGRESS.md) tracks what has actually landed.
 
-Point `renewal` at a real repository and it will:
-1. **Synthesize behavioral characterization nets** from real routes, schemas, public APIs, and recorded behavior — turning invisible runtime contracts into deterministic, replayable executable specs.
-2. **Propose narrow, idempotent migrations** by pairing deterministic AST codemods with strictly bounded, opt-in AI patches for ambiguous sites — surfacing every risky pattern instead of silently guessing.
-3. **Prove behavioral preservation adversarially:** Execute the old and new versions side-by-side in isolated sandboxes, compare outputs, headers, errors, and side effects with explicit nondeterminism normalizers, and **inject realistic deliberate faults ("Truth Score")** to prove the harness actually catches subtle regressions.
-4. **Deliver a maintainer-grade Decision Dossier & Rollback Plan:** Exact contract coverage, hunk-level accept/reject review, PR-ready Markdown and SARIF reports, and one-command rollback guidance.
+## Next 3 months (December 2026 – February 2027)
 
-### Recorded Strategic Anchor (2026-12-08)
+Work is split into waves of about two weeks. Each wave has a name and one sentence that is true once it is done. Every task in a wave is a [GitHub `quest` issue](https://github.com/thepianistdirector/renewal-engine/issues?q=is%3Aissue+is%3Aopen+label%3Aquest) and a task on Tanduna; the full list is in [tanduna/quests.json](tanduna/quests.json).
 
-- **12-Month Target:** Local-first TypeScript/Node CLI + open recipe format + differential execution harness + **25+ continuously mutation-tested open-source migrations across JS/TS and Python** (scaling aggressively beyond our minimum 5+ catalog floor; owner: `2026-12-08-renewal-engine-renewal-engine-north-star-927472`, `2026-12-08-renewal-engine-renewal-engine-ambition-direct-e42e59`).
-- **First Users & Contributors:** Open-source maintainers and JS/TS engineering teams first, expanding to Python as our second ecosystem (owner: `2026-12-08-renewal-engine-renewal-engine-first-users-19d64f`).
-- **v0.1 Proof Gate:** An executable end-to-end CLI running one bounded real migration (e.g., Express 4->5 or Pydantic v1->v2) against differential characterization fixtures and catching a deliberately broken transformation (owner: `2026-12-08-renewal-engine-renewal-engine-first-release-p-00a521`). Director's initial v0.1 migration pick: **Express 4 -> Express 5**, with **Pydantic v1 -> v2** tracked as the first Python spec quest (`RE-Q02`).
-- **Hard Guardrails (Year 1):** No automatic merging or unreviewed production migrations; no hosted SaaS uploading private source code by default; no unfocused universal day-1 language sprawl; database-schema and multi-repository migrations stay deferred until single-repository migrations are rock-solid (owner: `2026-12-08-renewal-engine-renewal-engine-out-of-scope-4ca053`).
+**December 2026: record what the app does today.** We define a file that stores how an app answers a set of requests, add cleaners for the values that change on every run (dates, ports, session tokens), and replay a recording against a running app. By the end of the month anyone can record the example Express 4 app and check a live app against that recording with `renewal capture`. The second wave starts on the cases that break real apps: query strings, cookies and errors thrown inside async handlers.
+*Waves: Record what the app does today (Dec 9–22); Catch the edge cases that break real apps (Dec 23 – Jan 5).*
 
----
+**January 2027: find, then change, every line that must move.** Recordings learn to detect their own flakiness, and a starter recording can be drafted from an app's routes. Then `renewal plan` lists every Express 4 call that must change and every risky pattern a person should look at, without editing a file. At the end of the month `renewal apply` starts making those edits: narrowly, leaving unrelated code alone, and giving the same result if run twice.
+*Waves: Find every line that must change (Jan 6–19); Apply the change safely (Jan 20 – Feb 2).*
 
-## What Must Be True to Hit This 12-Month Arc
+**February 2027: prove it, and ship v0.1.** The migrated example app boots on Express 5. `renewal verify` runs the old and new app side by side, sorts every difference into "changed on purpose", "regression" or "not measured", plants a deliberate mistake to prove it would notice one, and writes a review and rollback report. That is v0.1. The last two weeks open the project to other people's recipes: a guide for recipe authors, a one-command recipe check, the Zod 3 to 4 recipe, and a score for how many planted mistakes each check catches.
+*Waves: Prove behavior survived (Feb 3–16, v0.1); Recipes anyone can write (Feb 17 – Mar 2).*
 
-Aggressive goals demand honest engineering bottlenecks. To reach v1.0 in 12 months, four hard things must be true:
-1. **Nondeterminism isolation must be rock-solid:** Auto-generated characterization suites on messy real-world repos fail if timestamps, UUIDs, ephemeral ports, or dynamic headers create flakes. Normalizers must be narrow, explicit, and reusable across recipes.
-2. **Adversarial fault-injection must stay fast (<30s per recipe):** Maintainers will only run mutation-backed Truth Scores on every PR if differential execution runs locally in seconds.
-3. **Authoring a new recipe must take <2 hours:** External maintainers must be able to ship a verified, mutation-tested recipe using only the documented Recipe Kit and JSON Schema — without touching engine internals.
-4. **Real-world merge acceptance must exceed 70%:** Patch generation is vanity; maintainer adoption is truth. On volunteer OSS pilots, >70% of proposed PRs must merge cleanly (or after minor review) before we scale recipe volume.
+| Wave | Dates | True once it is done |
+|---|---|---|
+| Start now | open | Two specs that need nothing else first: the Pydantic v1 to v2 migration and a formal schema for recipe files. |
+| 1. Record what the app does today | Dec 9 – Dec 22 | Anyone can record how the Express 4 example app behaves as a replayable file and check a live app against it. |
+| 2. Catch the edge cases that break real apps | Dec 23 – Jan 5 | Recordings cover query parsing, cookies and async errors, flaky recordings are detected, and a starter recording can be drafted from an app's routes. |
+| 3. Find every line that must change | Jan 6 – Jan 19 | `renewal plan` lists every Express 4 call that must change and every risky pattern a person must review, without touching any file. |
+| 4. Apply the change safely | Jan 20 – Feb 2 | `renewal apply` rewrites an Express 4 app narrowly and repeatably, and the migrated example app boots on Express 5. |
+| 5. Prove behavior survived (v0.1) | Feb 3 – Feb 16 | `renewal verify` runs old and new side by side, flags every changed behavior, proves it catches a planted mistake, and writes a review and rollback report. |
+| 6. Recipes anyone can write | Feb 17 – Mar 2 | An outside contributor can write and check a new recipe with a guide and one command, the Zod 3 to 4 recipe exists, and every report carries a score for planted mistakes caught. |
 
----
+![Four stations: recording, a narrow change, a side-by-side comparison and a report with one flagged row](docs/assets/pipeline.png)
 
-## Full 12-Month Roadmap (Q1 -> Q4)
+## The next 12 months
 
-Milestones advance on demonstrated observable outcomes, never unverified claims.
+**December – February: v0.1.** At the end, someone with an Express 4 app can run one command, get a narrow upgrade to Express 5, and read a report that says which behaviors stayed the same, which changed on purpose and which were never measured. No tool gives them that today.
 
-### M0 / Launch Prep — Contributor Readiness & Governance *(Active now)*
-- **What ships:** Project operating contract (`AGENTS.md`), live ledgers (`PROGRESS.md`, `BLOCKERS.md`), automated CI + cross-family `review-bound` verification, verified GNU AGPL-3.0 license detection, and 10 scoped contributor quests in `tanduna/quests.json` synced to GitHub issues (`#3`–`#10`, `#12`–`#13`).
-- **What a contributor can do:** Fork or claim a `good first issue` quest on Tanduna or GitHub and land a verified PR with zero guesswork.
+**March – May: v0.2 and Python.** Zod 3 to 4 and ESLint 8 to 9 join Express, the tool drafts a starter recording for apps with few tests, comparisons can run inside containers with no network access, and the first Python recipe (Pydantic v1 to v2) ships. At the end, a Python team, or a team whose app has weak tests, can upgrade with the same proof.
 
-### Q1 (Months 1–3) — v0.1 -> v0.2: Behavioral Truth on JS/TS
-**Waves W1–W3 + Open Recipe Kit v1**
-- **v0.1 (`renewal` CLI + Express 4 -> 5 end-to-end proof):**
-  - Pinned Express 4 -> 5 reference fixture app with explicit preserved contracts and out-of-scope rules (`T3`).
-  - Deterministic HTTP characterization capture/replay harness with explicit narrow normalizers (`Date`, `ETag`, ephemeral ports, secret redaction) proven to fail on a deliberate regression (`T4`).
-  - Affected-code mapper + narrow, idempotent deterministic Express 4 -> 5 recipe surfacing unsupported patterns (`req.host`, dynamic routes) for human review (`T5`, `RE-Q04`, `RE-Q05`).
-  - Isolated differential execution engine (`renewal verify`) classifying expected changes, regressions, and unmeasured behavior, **catching a deliberately broken transformation**, and emitting actionable review + rollback guidance (`T6`, `RE-Q06`).
-- **v0.2 (Recipe Kit v1 + 3 Flagship JS/TS Migrations):**
-  - Formal JSON Schema & conformance CLI for recipe manifests rejecting unsupported semver ranges with clear diagnostics (`RE-Q03`).
-  - Ship **3 real verified JS/TS recipes** end-to-end: **Express 4 -> 5**, **Zod v3 -> v4** (`RE-Q07`), and **ESLint 8 -> 9 (Flat Config)**, each with pinned fixture apps and mandatory fault-injection checks.
-- **What a user can do at end of Q1:** Run `renewal verify` locally on a real Express 4, Zod v3, or ESLint 8 repo and receive a narrow, idempotent patch with side-by-side behavioral proof that catches subtle regressions.
+**June – August: proven in the wild.** Every report carries a score: how many of ten or more realistic planted mistakes the check caught. The catalog reaches 15 recipes, and 25 volunteer open-source projects receive upgrades through normal pull requests, with the merge rate published (the target is above 70%). At the end, a maintainer can judge from public evidence whether a recipe deserves trust before using it.
 
-### Q2 (Months 4–6) — v0.3 -> v0.4: Auto-Characterization, Zero-Trust Isolation & Python Ecosystem
-**Wave W4 — Trustable Recipes on Private & Multi-Ecosystem Codebases**
-- **Auto-Characterization Engine (`renewal discover` + `renewal capture`):**
-  - Automatically scan Express/Fastify routes, TypeScript public APIs, and OpenAPI/JSON schemas to synthesize starter characterization suites with explicit nondeterminism placeholders (`RE-Q10`) — protecting legacy codebases that lack unit tests.
-- **Zero-Trust Local Sandboxing:**
-  - Ship opt-in rootless container isolation (`--isolation container` via Docker/Podman, `--network=none`, read-only mounts; `RE-Q08`) alongside zero-setup local child-process isolation so proprietary repos never leak data.
-- **Python Ecosystem Launch (Cross-Language Runner Protocol v1):**
-  - Introduce the language-agnostic stdio/JSON-RPC Runner Protocol so Renewal Engine drives non-Node runtimes cleanly without bloating the core CLI.
-  - Ship flagship Python recipes: **Pydantic v1 -> v2** (seeded by `RE-Q02`) and **SQLAlchemy 1.4 -> 2.0**, executing baseline and candidate Python virtualenvs side-by-side.
-- **Bounded Opt-In AI Patch Lane:**
-  - When deterministic AST codemods flag an unsupported semantic site, users can opt in to a local or user-configured LLM to propose a narrow hunk — **strictly gated by the differential harness and adversarial fault check** (zero unverified AI edits ever pass, explicit data-boundary confirmation required).
-- **What a user can do at end of Q2:** Run `renewal` offline on private JS/TS or Python repos with weak existing tests, auto-generate behavioral safety nets, isolate execution in containers, and review verified deterministic + bounded AI patches.
+**September – November: v1.0.** The recipe format and the protocol other languages plug into are frozen, more than 25 recipes are tested continuously, `renewal audit` points each vulnerable or end-of-life dependency at a verified upgrade, and several upgrades can be chained in one repository with a checkpoint and rollback between steps. At the end, a team can keep a whole JavaScript, TypeScript or Python codebase current with routine pull requests instead of a "migration quarter".
 
-### Q3 (Months 7–9) — v0.5 -> v0.6: Adversarial Truth Score, 15+ Recipes & Real-World OSS Pilots
-**Wave W6 (Phase 1) — Proven in the Wild**
-- **Adversarial Sensitivity Scoring ("Truth Score"):**
-  - Automatically inject 10+ realistic migration bugs per recipe (swapped redirect status codes, dropped headers, swallowed async errors, strict coercion mismatches; seeded by `RE-Q09`) and publish the characterization suite's live **Truth Score** (% of injected faults caught) directly in every verification dossier.
-- **15+ Verified Ecosystem Recipes:**
-  - Expand the catalog to 15+ continuously tested recipes across JS/TS and Python (adding Fastify 4->5, React Router 6->7, Vite 5->6, TypeScript 4->5, Vitest/Jest migrations, FastAPI, Django LTS, pytest/Ruff upgrades) with automated upstream regression detection when new dependency releases break a recipe.
-- **25+ Volunteer Open-Source Maintainer Pilots:**
-  - Run transparent pilot upgrades on 25+ consenting OSS repositories via standard PR review, publicly publishing **merge acceptance rate (>70% target), revision rate, and caught-in-the-wild regressions**.
-- **Interactive Hunk Review & CI Outputs:**
-  - Maintainers accept/reject individual migration hunks and re-verify in seconds, exporting PR-ready Markdown dossiers and SARIF 2.1.0 annotations (`RE-Q06`).
-- **What a user can do at end of Q3:** Browse a living catalog of 15+ verified migrations where every recipe publishes its live mutation Truth Score and real OSS merge record, and integrate Renewal Engine verification directly into PR reviews.
+![Two identical machines; a beam from above lands on the one swapped part](docs/assets/fault-check.png)
 
-### Q4 (Months 10–12) — v1.0 GA: Ecosystem-Scale Modernization Standard
-**Wave W5 (Staged Foundations) + Wave W6 (GA Catalog)**
-- **Renewal Engine v1.0 GA & 25+ Continuously Verified Recipes:**
-  - Freeze Recipe Format v1 and Cross-Language Runner Protocol v1 (unlocking community adapters for Go, Rust, Ruby, and an OpenRewrite JVM bridge without diluting core JS/TS + Python quality).
-- **Zero-CVE Legacy Rescue (`renewal audit`):**
-  - Map vulnerable and end-of-life dependencies straight to verified, behavior-preserving upgrade recipes, turning security vulnerability backlogs into verified upgrade PRs in minutes.
-- **Multi-Step Upgrade Graphs & Staged Compatibility Protocol:**
-  - Chain multi-major single-repo upgrades safely (e.g., Node 18->22 + Express 4->5 + ESLint 8->9) as ordered, independently verifiable checkpoints with instant rollback between steps.
-  - Once single-repo v1.0 is proven, publish the **Wave W5 Staged Multi-Repo Ordering & Data-Recovery Protocol** for connected services and bounded schema rehearsals (separating source rollback from irreversible data loss).
-- **What a user can do at end of Year 1:** Keep entire JS/TS and Python codebases continuously modern and CVE-free — turning dreaded annual "migration quarters" into routine, adversarially verified afternoon PRs.
+## In 3 years (end of 2029)
 
----
+Renewal Engine is how major upgrades ship. Library authors publish a tested recipe alongside each major release, so their users get a reviewed upgrade pull request with behavioral proof within days of the release. The catalog covers more than 200 migrations across JavaScript, TypeScript and Python, with community-maintained support for Go, Ruby and Java (through a bridge to OpenRewrite). Upgrades that span several services or a database schema run as staged, rehearsed steps that keep code rollback separate from data changes that cannot be undone. A public record shows, for each major release of popular libraries, which behaviors really change, built from real recordings rather than from changelogs.
 
-See [tanduna/quests.json](tanduna/quests.json) and [GitHub quest issues](https://github.com/thepianistdirector/renewal-engine/issues?q=is%3Aissue+is%3Aopen+label%3Aquest) to pick up a small, well-scoped quest that ladders directly into this roadmap, and [PROGRESS.md](PROGRESS.md) for live build status.
+## In 5 years (end of 2031)
+
+Falling behind on dependencies stops being normal. For the libraries the catalog covers, most active projects stay within one major version of current, and security teams clear a vulnerability backlog by merging verified upgrade pull requests instead of scheduling rewrites. Hospitals, public services and small nonprofits that cannot afford a migration team keep their software current on the same terms as large companies, because the tool, the recipes and the proof are free and run on their own machines. The shared behavior record becomes a normal step in a library release: before a maintainer ships a breaking change, they can see which real apps it would affect and how.
+
+![A report window with matching rows and one flagged row](docs/assets/report-mock.png)
+
+## Ground rules for year one
+
+- Nothing merges automatically; a person reviews every migration.
+- Your code stays on your machine. No hosted service receives it by default.
+- JavaScript and TypeScript first, Python second, before any other language.
+- Upgrades across several repositories and database-schema changes wait until single-repository upgrades are proven.
+
+## What must hold for this plan to work
+
+1. Values that change on every run (timestamps, IDs, ports, headers) must never make a comparison flaky, and the cleaners that handle them must stay narrow and explicit.
+2. The planted-mistake check must take under 30 seconds per recipe, so maintainers run it on every pull request.
+3. Someone outside the project must be able to write a new recipe in under two hours using only the guide.
+4. Volunteer open-source pilots must merge more than 70% of proposed upgrades before we grow the catalog further.
+
+## Decisions this plan rests on
+
+Recorded by the project owner on 2026-12-08: the 12-month target and ambition (`2026-12-08-renewal-engine-renewal-engine-north-star-927472`, `2026-12-08-renewal-engine-renewal-engine-ambition-direct-e42e59`), first users (`2026-12-08-renewal-engine-renewal-engine-first-users-19d64f`), the v0.1 proof (`2026-12-08-renewal-engine-renewal-engine-first-release-p-00a521`) and what stays out of scope in year one (`2026-12-08-renewal-engine-renewal-engine-out-of-scope-4ca053`). Images: [docs/assets/IMAGES.md](docs/assets/IMAGES.md).

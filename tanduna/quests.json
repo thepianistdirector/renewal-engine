@@ -5,31 +5,52 @@
   "repository": "https://github.com/thepianistdirector/renewal-engine",
   "tanduna_url": "https://tanduna.com",
   "license": "AGPL-3.0",
-  "quests": [
+  "waves": [
     {
-      "id": "RE-Q01",
-      "title": "Add Express 4 -> 5 edge-case characterization fixtures (query parser, cookies, async errors)",
-      "objective": "Expand the Express 4 -> 5 characterization fixture suite with subtle behavioral edge cases that compile cleanly on Express 5 yet break real apps: default req.query parser differences, res.clearCookie option behavior, and rejected-promise error forwarding.",
-      "acceptance_criteria": [
-        "Add at least 3 new deterministic HTTP fixture cases under fixtures/express-4-to-5/cases/.",
-        "Explicitly normalize any nondeterministic fields (such as Date or ETag headers) rather than ignoring whole headers.",
-        "Include at least one negative/fault test proving a deliberate behavioral regression in the new cases fails the runner.",
-        "All characterization tests pass cleanly via pnpm test."
-      ],
-      "scope_paths": [
-        "fixtures/express-4-to-5/",
-        "tests/characterization.test.ts"
-      ],
-      "test_command": "pnpm run typecheck && pnpm test",
-      "expected_deliverable": "A focused PR adding the fixture cases, narrow normalizer rules if needed, and passing plus fault-sensitivity tests.",
-      "difficulty": "starter",
-      "milestone": "W1",
-      "depends_on": [
-        "T4"
-      ],
-      "good_first_issue": true,
-      "github_issue": "https://github.com/thepianistdirector/renewal-engine/issues/3"
+      "id": "START",
+      "name": "Start now",
+      "dates": "open",
+      "outcome": "Specs and schema work that needs nothing else merged first.",
+      "note": "RE-Q02 and RE-Q03 are already published on Tanduna in their own plan."
     },
+    {
+      "id": "W1",
+      "name": "Record what the app does today",
+      "dates": "Dec 9 - Dec 22, 2026",
+      "outcome": "Anyone can record how the Express 4 reference app behaves as a replayable file and check a live app against it."
+    },
+    {
+      "id": "W2",
+      "name": "Catch the edge cases that break real apps",
+      "dates": "Dec 23, 2026 - Jan 5, 2027",
+      "outcome": "The recorded behavior covers query parsing, cookies and async errors, flaky recordings are detected, and a starter recording can be drafted from an app's routes."
+    },
+    {
+      "id": "W3",
+      "name": "Find every line that must change",
+      "dates": "Jan 6 - Jan 19, 2027",
+      "outcome": "`renewal plan` lists every Express 4 call that must change and every risky pattern a human must review, without touching any file."
+    },
+    {
+      "id": "W4",
+      "name": "Apply the change safely",
+      "dates": "Jan 20 - Feb 2, 2027",
+      "outcome": "`renewal apply` rewrites an Express 4 app narrowly and repeatably, and the migrated reference app boots on Express 5."
+    },
+    {
+      "id": "W5",
+      "name": "Prove behavior survived (v0.1)",
+      "dates": "Feb 3 - Feb 16, 2027",
+      "outcome": "`renewal verify` runs old and new side by side, flags every changed behavior, proves it catches a planted fault, and writes a review and rollback report: v0.1 ships."
+    },
+    {
+      "id": "W6",
+      "name": "Recipes anyone can write (toward v0.2)",
+      "dates": "Feb 17 - Mar 2, 2027",
+      "outcome": "An outside contributor can write and check a new recipe with a guide and one command, the Zod 3 to 4 recipe exists, and every report carries a Truth Score."
+    }
+  ],
+  "quests": [
     {
       "id": "RE-Q02",
       "title": "Document reference migration spec for Python Pydantic v1 -> v2",
@@ -67,185 +88,1092 @@
       "test_command": "pnpm run typecheck && pnpm test",
       "expected_deliverable": "A focused PR adding the Recipe Kit v1 schema file and positive/negative validation tests.",
       "difficulty": "starter",
-      "milestone": "W4",
-      "depends_on": [
-        "T3"
-      ],
+      "milestone": "W1",
+      "depends_on": [],
       "good_first_issue": true,
       "github_issue": "https://github.com/thepianistdirector/renewal-engine/issues/5"
     },
     {
-      "id": "RE-Q04",
-      "title": "Add req.host port-semantics detector to the Express 4 -> 5 mapper",
-      "objective": "Detect req.host property accesses whose semantics change in Express 5 (retaining the port number instead of stripping it), link them to the Express 5 breaking change, and surface them for human review with a suggested req.hostname migration path.",
+      "id": "RE-Q11",
+      "title": "Define the file format for recorded app behavior",
+      "wave_name": "Record what the app does today",
+      "size": "S",
+      "objective": "A behavior recording is the safety net every upgrade is checked against, so its format has to be simple, strict and versioned. Once this lands, contributors and tools share one way to describe a request and the response the app must keep giving.",
       "acceptance_criteria": [
-        "Mapper flags req.host property accesses with exact file, line, and rationale without false positives on req.hostname or comments/strings.",
-        "Unsupported or ambiguous receiver names are surfaced in the review queue rather than silently rewritten.",
-        "Repeated runs are idempotent and leave unrelated code untouched.",
-        "Unit tests fail before the change and pass after."
+        "Valid suites load into typed objects.",
+        "Missing fields, wrong types, duplicate case ids and an unknown schemaVersion each fail with an error naming the JSON path.",
+        "pnpm run typecheck and pnpm test pass."
       ],
       "scope_paths": [
-        "src/recipes/express-4-to-5.ts",
-        "src/engine/mapper.ts",
-        "tests/recipe-express-4-to-5.test.ts"
+        "src/harness/suite.ts",
+        "tests/harness-suite.test.ts"
       ],
-      "test_command": "pnpm run typecheck && pnpm test",
-      "expected_deliverable": "A focused PR adding req.host detection, review guidance, and regression tests.",
+      "test_command": "pnpm install --frozen-lockfile && pnpm run typecheck && pnpm test",
+      "expected_deliverable": "One focused pull request: define the file format for recorded app behavior.",
+      "difficulty": "starter",
+      "milestone": "W1",
+      "depends_on": [],
+      "good_first_issue": true,
+      "github_issue": "https://github.com/thepianistdirector/renewal-engine/issues/17"
+    },
+    {
+      "id": "RE-Q12",
+      "title": "Add explicit cleaners for timestamps, ports, headers and secrets",
+      "wave_name": "Record what the app does today",
+      "size": "S",
+      "objective": "Real responses contain values that change on every run, such as dates, ports and session tokens. Cleaning exactly those values, and nothing else, keeps comparisons stable without hiding real changes.",
+      "acceptance_criteria": [
+        "Each rule has a passing test and a test where its target is missing or malformed and an error is reported.",
+        "A redacted secret value never appears in any returned string.",
+        "pnpm run typecheck and pnpm test pass."
+      ],
+      "scope_paths": [
+        "src/harness/normalizers.ts",
+        "tests/harness-normalizers.test.ts"
+      ],
+      "test_command": "pnpm install --frozen-lockfile && pnpm run typecheck && pnpm test",
+      "expected_deliverable": "One focused pull request: add explicit cleaners for timestamps, ports, headers and secrets.",
+      "difficulty": "starter",
+      "milestone": "W1",
+      "depends_on": [
+        "RE-Q11"
+      ],
+      "good_first_issue": true,
+      "github_issue": "https://github.com/thepianistdirector/renewal-engine/issues/18"
+    },
+    {
+      "id": "RE-Q13",
+      "title": "Replay a recorded suite against a running app",
+      "wave_name": "Record what the app does today",
+      "size": "M",
+      "objective": "This is the engine that tells a maintainer whether an app still behaves the way it was recorded. Every later comparison, from a single check to a full upgrade verification, runs through it.",
+      "acceptance_criteria": [
+        "A matching app passes every case.",
+        "Changing one status, header or body value fails exactly that case with the exact field.",
+        "A request that never answers fails within its timeout.",
+        "pnpm run typecheck and pnpm test pass."
+      ],
+      "scope_paths": [
+        "src/harness/replay.ts",
+        "tests/harness-replay.test.ts"
+      ],
+      "test_command": "pnpm install --frozen-lockfile && pnpm run typecheck && pnpm test",
+      "expected_deliverable": "One focused pull request: replay a recorded suite against a running app.",
+      "difficulty": "intermediate",
+      "milestone": "W1",
+      "depends_on": [
+        "RE-Q11",
+        "RE-Q12"
+      ],
+      "good_first_issue": false,
+      "github_issue": "https://github.com/thepianistdirector/renewal-engine/issues/19"
+    },
+    {
+      "id": "RE-Q14",
+      "title": "Record the eight behaviors of the Express 4 reference app",
+      "wave_name": "Record what the app does today",
+      "size": "S",
+      "objective": "The reference app is the first real proof target, so its documented behavior must exist as a recording. With it, any change to the app's behavior is caught automatically instead of by reading code.",
+      "acceptance_criteria": [
+        "All eight cases pass on express@4.21.2.",
+        "The 301 to 302 fault fails with a status mismatch on the redirect case.",
+        "pnpm run typecheck and pnpm test pass."
+      ],
+      "scope_paths": [
+        "fixtures/express-4-to-5/suite.json",
+        "tests/express-suite.test.ts"
+      ],
+      "test_command": "pnpm install --frozen-lockfile && pnpm run typecheck && pnpm test",
+      "expected_deliverable": "One focused pull request: record the eight behaviors of the Express 4 reference app.",
+      "difficulty": "starter",
+      "milestone": "W1",
+      "depends_on": [
+        "RE-Q13"
+      ],
+      "good_first_issue": true,
+      "github_issue": "https://github.com/thepianistdirector/renewal-engine/issues/20"
+    },
+    {
+      "id": "RE-Q15",
+      "title": "Add `renewal capture` to check a live app against a recording",
+      "wave_name": "Record what the app does today",
+      "size": "M",
+      "objective": "Maintainers need one command, not a test file, to check their own app against a recording. This gives them that command and a machine-readable result they can keep.",
+      "acceptance_criteria": [
+        "The command passes against the Express 4 reference app and exits 0.",
+        "A failing case exits 1 and names the case and field.",
+        "A missing suite file exits 2 with a clear message.",
+        "pnpm run typecheck and pnpm test pass."
+      ],
+      "scope_paths": [
+        "src/commands/capture.ts",
+        "src/cli.ts",
+        "tests/cli-capture.test.ts"
+      ],
+      "test_command": "pnpm install --frozen-lockfile && pnpm run typecheck && pnpm test",
+      "expected_deliverable": "One focused pull request: add `renewal capture` to check a live app against a recording.",
+      "difficulty": "intermediate",
+      "milestone": "W1",
+      "depends_on": [
+        "RE-Q13"
+      ],
+      "good_first_issue": false,
+      "github_issue": "https://github.com/thepianistdirector/renewal-engine/issues/21"
+    },
+    {
+      "id": "RE-Q16",
+      "title": "Type-check the tests and tighten command-line argument handling",
+      "wave_name": "Record what the app does today",
+      "size": "S",
+      "objective": "Today the tests are not type-checked and the CLI silently ignores typos, so mistakes slip through. Fixing this makes every later contribution safer to review.",
+      "acceptance_criteria": [
+        "A deliberate type error in a test file fails `pnpm run typecheck`.",
+        "`renewal list-recipes --jsn` exits 2 naming the unknown flag.",
+        "`node dist/cli --help` prints help.",
+        "pnpm run typecheck and pnpm test pass."
+      ],
+      "scope_paths": [
+        "tsconfig.test.json",
+        "package.json",
+        "vitest.config.ts",
+        "src/cli.ts",
+        "tests/"
+      ],
+      "test_command": "pnpm install --frozen-lockfile && pnpm run typecheck && pnpm test",
+      "expected_deliverable": "One focused pull request: type-check the tests and tighten command-line argument handling.",
+      "difficulty": "starter",
+      "milestone": "W1",
+      "depends_on": [],
+      "good_first_issue": true,
+      "github_issue": "https://github.com/thepianistdirector/renewal-engine/issues/16"
+    },
+    {
+      "id": "RE-Q17",
+      "title": "Test the reference app's standalone start and shutdown",
+      "wave_name": "Record what the app does today",
+      "size": "S",
+      "objective": "Side-by-side comparison will start the old and new apps as separate processes, so their start and stop protocol must be reliable. This locks it down with tests before anything depends on it.",
+      "acceptance_criteria": [
+        "The server prints READY with a real port and answers /health.",
+        "SIGTERM exits with code 0 within 5 seconds and leaves no child process.",
+        "pnpm run typecheck and pnpm test pass."
+      ],
+      "scope_paths": [
+        "fixtures/express-4-to-5/server.mjs",
+        "tests/fixture-server.test.ts"
+      ],
+      "test_command": "pnpm install --frozen-lockfile && pnpm run typecheck && pnpm test",
+      "expected_deliverable": "One focused pull request: test the reference app's standalone start and shutdown.",
+      "difficulty": "starter",
+      "milestone": "W1",
+      "depends_on": [],
+      "good_first_issue": true,
+      "github_issue": "https://github.com/thepianistdirector/renewal-engine/issues/22"
+    },
+    {
+      "id": "RE-Q01",
+      "title": "Record how query strings are parsed",
+      "wave_name": "Catch the edge cases that break real apps",
+      "size": "S",
+      "objective": "Express 5 parses query strings more simply than Express 4, which silently changes what apps receive for inputs like a[b]=1. Recording it makes this classic upgrade surprise visible.",
+      "acceptance_criteria": [
+        "The new cases pass on Express 4.21.2.",
+        "On Express 5.1.0 the nested-key case differs and the others match, shown by a test.",
+        "pnpm run typecheck and pnpm test pass."
+      ],
+      "scope_paths": [
+        "fixtures/express-4-to-5/",
+        "docs/reference-migration-express-4-to-5.md",
+        "tests/express-suite.test.ts"
+      ],
+      "test_command": "pnpm install --frozen-lockfile && pnpm run typecheck && pnpm test",
+      "expected_deliverable": "One focused pull request: record how query strings are parsed.",
+      "difficulty": "starter",
+      "milestone": "W2",
+      "depends_on": [
+        "RE-Q14"
+      ],
+      "good_first_issue": true,
+      "github_issue": "https://github.com/thepianistdirector/renewal-engine/issues/3"
+    },
+    {
+      "id": "RE-Q18",
+      "title": "Record how cookies are cleared",
+      "wave_name": "Catch the edge cases that break real apps",
+      "size": "S",
+      "objective": "Express 5 changed how res.clearCookie treats maxAge and expires, which can leave users logged in after logout. Recording it protects one of the most sensitive behaviors an app has.",
+      "acceptance_criteria": [
+        "The cases pass on Express 4.21.2 with only the date normalized.",
+        "A test shows the Set-Cookie difference on Express 5.1.0.",
+        "pnpm run typecheck and pnpm test pass."
+      ],
+      "scope_paths": [
+        "fixtures/express-4-to-5/",
+        "docs/reference-migration-express-4-to-5.md",
+        "tests/express-suite.test.ts"
+      ],
+      "test_command": "pnpm install --frozen-lockfile && pnpm run typecheck && pnpm test",
+      "expected_deliverable": "One focused pull request: record how cookies are cleared.",
+      "difficulty": "starter",
+      "milestone": "W2",
+      "depends_on": [
+        "RE-Q14"
+      ],
+      "good_first_issue": true,
+      "github_issue": "https://github.com/thepianistdirector/renewal-engine/issues/23"
+    },
+    {
+      "id": "RE-Q19",
+      "title": "Record what happens when an async handler fails",
+      "wave_name": "Catch the edge cases that break real apps",
+      "size": "S",
+      "objective": "In Express 4 a rejected promise in a handler can leave a request hanging; Express 5 forwards it to the error handler. Recording both sides shows reviewers a behavior change that compiles cleanly but changes what users see.",
+      "acceptance_criteria": [
+        "On Express 4.21.2 the case records the observed outcome (timeout or error response) deterministically.",
+        "On Express 5.1.0 a test shows the error handler's response.",
+        "pnpm run typecheck and pnpm test pass."
+      ],
+      "scope_paths": [
+        "fixtures/express-4-to-5/",
+        "docs/reference-migration-express-4-to-5.md",
+        "tests/express-suite.test.ts"
+      ],
+      "test_command": "pnpm install --frozen-lockfile && pnpm run typecheck && pnpm test",
+      "expected_deliverable": "One focused pull request: record what happens when an async handler fails.",
       "difficulty": "intermediate",
       "milestone": "W2",
       "depends_on": [
-        "T5"
+        "RE-Q14"
       ],
       "good_first_issue": false,
+      "github_issue": "https://github.com/thepianistdirector/renewal-engine/issues/24"
+    },
+    {
+      "id": "RE-Q20",
+      "title": "Detect flaky recordings by replaying twice",
+      "wave_name": "Catch the edge cases that break real apps",
+      "size": "S",
+      "objective": "A recording that changes between two runs of the same app would raise false alarms on every upgrade. This check finds such cases so they get a narrow cleaner instead of being ignored.",
+      "acceptance_criteria": [
+        "A stable suite reports no flaky cases.",
+        "A test app that returns a random value without a cleaner is reported as flaky, naming the case and field.",
+        "pnpm run typecheck and pnpm test pass."
+      ],
+      "scope_paths": [
+        "src/harness/stability.ts",
+        "src/commands/capture.ts",
+        "tests/harness-stability.test.ts"
+      ],
+      "test_command": "pnpm install --frozen-lockfile && pnpm run typecheck && pnpm test",
+      "expected_deliverable": "One focused pull request: detect flaky recordings by replaying twice.",
+      "difficulty": "intermediate",
+      "milestone": "W2",
+      "depends_on": [
+        "RE-Q15"
+      ],
+      "good_first_issue": false,
+      "github_issue": "https://github.com/thepianistdirector/renewal-engine/issues/25"
+    },
+    {
+      "id": "RE-Q21",
+      "title": "Print a readable summary of a recording check",
+      "wave_name": "Catch the edge cases that break real apps",
+      "size": "S",
+      "objective": "People decide from what they can read in a terminal or a CI log. A clear summary turns raw mismatch data into something a reviewer can act on in seconds.",
+      "acceptance_criteria": [
+        "Output for a passing and a failing run matches stored snapshots.",
+        "Secrets redacted by cleaners never appear in the output.",
+        "pnpm run typecheck and pnpm test pass."
+      ],
+      "scope_paths": [
+        "src/harness/summary.ts",
+        "src/commands/capture.ts",
+        "tests/harness-summary.test.ts"
+      ],
+      "test_command": "pnpm install --frozen-lockfile && pnpm run typecheck && pnpm test",
+      "expected_deliverable": "One focused pull request: print a readable summary of a recording check.",
+      "difficulty": "starter",
+      "milestone": "W2",
+      "depends_on": [
+        "RE-Q15"
+      ],
+      "good_first_issue": true,
+      "github_issue": "https://github.com/thepianistdirector/renewal-engine/issues/26"
+    },
+    {
+      "id": "RE-Q10",
+      "title": "Draft a starter recording from an app's routes",
+      "wave_name": "Catch the edge cases that break real apps",
+      "size": "M",
+      "objective": "Most legacy apps have no tests, so writing a recording by hand is the biggest barrier to a safe upgrade. Scanning the routes and drafting the recording removes most of that work.",
+      "acceptance_criteria": [
+        "Running it on fixtures/express-4-to-5 lists every static route of the reference app.",
+        "Dynamic routes appear in a review list with file and line.",
+        "pnpm run typecheck and pnpm test pass."
+      ],
+      "scope_paths": [
+        "src/harness/discover-express.ts",
+        "src/commands/discover.ts",
+        "src/cli.ts",
+        "tests/discover-express.test.ts"
+      ],
+      "test_command": "pnpm install --frozen-lockfile && pnpm run typecheck && pnpm test",
+      "expected_deliverable": "One focused pull request: draft a starter recording from an app's routes.",
+      "difficulty": "intermediate",
+      "milestone": "W2",
+      "depends_on": [
+        "RE-Q11"
+      ],
+      "good_first_issue": false,
+      "github_issue": "https://github.com/thepianistdirector/renewal-engine/issues/13"
+    },
+    {
+      "id": "RE-Q22",
+      "title": "Build the narrow source-edit engine",
+      "wave_name": "Find every line that must change",
+      "size": "S",
+      "objective": "Every automatic change must touch only the characters it needs, so reviewers see a small, honest diff. This engine applies precise edits and refuses overlapping ones.",
+      "acceptance_criteria": [
+        "Unedited bytes are identical, including CRLF files.",
+        "Overlapping edits throw an error naming both rules.",
+        "pnpm run typecheck and pnpm test pass."
+      ],
+      "scope_paths": [
+        "src/engine/edits.ts",
+        "tests/engine-edits.test.ts"
+      ],
+      "test_command": "pnpm install --frozen-lockfile && pnpm run typecheck && pnpm test",
+      "expected_deliverable": "One focused pull request: build the narrow source-edit engine.",
+      "difficulty": "intermediate",
+      "milestone": "W3",
+      "depends_on": [],
+      "good_first_issue": true,
+      "github_issue": "https://github.com/thepianistdirector/renewal-engine/issues/27"
+    },
+    {
+      "id": "RE-Q23",
+      "title": "Scan JavaScript and TypeScript files for Express calls",
+      "wave_name": "Find every line that must change",
+      "size": "M",
+      "objective": "To migrate an app we first have to find every relevant call without being fooled by comments, strings or look-alike APIs. This scanner gives every migration rule one reliable view of the code.",
+      "acceptance_criteria": [
+        "Calls inside comments and strings are never reported.",
+        "A sample rule sees calls in every supported file type with correct line and column.",
+        "pnpm run typecheck and pnpm test pass."
+      ],
+      "scope_paths": [
+        "src/engine/mapper.ts",
+        "src/engine/rule.ts",
+        "package.json",
+        "pnpm-lock.yaml",
+        "tests/engine-mapper.test.ts"
+      ],
+      "test_command": "pnpm install --frozen-lockfile && pnpm run typecheck && pnpm test",
+      "expected_deliverable": "One focused pull request: scan JavaScript and TypeScript files for Express calls.",
+      "difficulty": "intermediate",
+      "milestone": "W3",
+      "depends_on": [
+        "RE-Q22"
+      ],
+      "good_first_issue": false,
+      "github_issue": "https://github.com/thepianistdirector/renewal-engine/issues/28"
+    },
+    {
+      "id": "RE-Q24",
+      "title": "Rename app.del() to app.delete() only on real routes",
+      "wave_name": "Find every line that must change",
+      "size": "S",
+      "objective": "Express 5 removed app.del(), but many other libraries, such as caches, have a del() method that must not be touched. This rule migrates routes and leaves everything else alone.",
+      "acceptance_criteria": [
+        "app.del('/x', fn) and router.del('/x', fn) are rewritten.",
+        "cache.del('key', cb) and redis.del(key) are untouched.",
+        "pnpm run typecheck and pnpm test pass."
+      ],
+      "scope_paths": [
+        "src/recipes/express-4-to-5/rules/app-del.ts",
+        "tests/rule-app-del.test.ts"
+      ],
+      "test_command": "pnpm install --frozen-lockfile && pnpm run typecheck && pnpm test",
+      "expected_deliverable": "One focused pull request: rename app.del() to app.delete() only on real routes.",
+      "difficulty": "intermediate",
+      "milestone": "W3",
+      "depends_on": [
+        "RE-Q23"
+      ],
+      "good_first_issue": false,
+      "github_issue": "https://github.com/thepianistdirector/renewal-engine/issues/29"
+    },
+    {
+      "id": "RE-Q25",
+      "title": "Rename res.sendfile() to res.sendFile()",
+      "wave_name": "Find every line that must change",
+      "size": "S",
+      "objective": "The lowercase res.sendfile() is gone in Express 5. This is the simplest rule in the recipe and a good first contribution to the migration engine.",
+      "acceptance_criteria": [
+        "res.sendfile(path) becomes res.sendFile(path) with all other bytes unchanged.",
+        "Comments and strings are untouched.",
+        "pnpm run typecheck and pnpm test pass."
+      ],
+      "scope_paths": [
+        "src/recipes/express-4-to-5/rules/sendfile.ts",
+        "tests/rule-sendfile.test.ts"
+      ],
+      "test_command": "pnpm install --frozen-lockfile && pnpm run typecheck && pnpm test",
+      "expected_deliverable": "One focused pull request: rename res.sendfile() to res.sendFile().",
+      "difficulty": "starter",
+      "milestone": "W3",
+      "depends_on": [
+        "RE-Q23"
+      ],
+      "good_first_issue": true,
+      "github_issue": "https://github.com/thepianistdirector/renewal-engine/issues/30"
+    },
+    {
+      "id": "RE-Q26",
+      "title": "Swap res.redirect(url, status) to res.redirect(status, url)",
+      "wave_name": "Find every line that must change",
+      "size": "S",
+      "objective": "Express 5 only accepts the status first, and getting it wrong turns permanent redirects into temporary ones. This rule swaps the two arguments only when it is certain.",
+      "acceptance_criteria": [
+        "res.redirect('/a', 301) becomes res.redirect(301, '/a').",
+        "res.redirect(url, code) is reported for review, not rewritten.",
+        "pnpm run typecheck and pnpm test pass."
+      ],
+      "scope_paths": [
+        "src/recipes/express-4-to-5/rules/redirect.ts",
+        "tests/rule-redirect.test.ts"
+      ],
+      "test_command": "pnpm install --frozen-lockfile && pnpm run typecheck && pnpm test",
+      "expected_deliverable": "One focused pull request: swap res.redirect(url, status) to res.redirect(status, url).",
+      "difficulty": "intermediate",
+      "milestone": "W3",
+      "depends_on": [
+        "RE-Q23"
+      ],
+      "good_first_issue": false,
+      "github_issue": "https://github.com/thepianistdirector/renewal-engine/issues/31"
+    },
+    {
+      "id": "RE-Q27",
+      "title": "Rewrite res.json(status, body) and res.send(status, body)",
+      "wave_name": "Find every line that must change",
+      "size": "S",
+      "objective": "Express 5 removed the status-first forms of res.json and res.send. This rule rewrites them with the smallest possible edit so even nested legacy calls migrate cleanly.",
+      "acceptance_criteria": [
+        "res.json(200, body) becomes res.status(200).json(body); the same for send.",
+        "A legacy call nested in another call's arguments is also migrated without overlap errors.",
+        "pnpm run typecheck and pnpm test pass."
+      ],
+      "scope_paths": [
+        "src/recipes/express-4-to-5/rules/status-body.ts",
+        "tests/rule-status-body.test.ts"
+      ],
+      "test_command": "pnpm install --frozen-lockfile && pnpm run typecheck && pnpm test",
+      "expected_deliverable": "One focused pull request: rewrite res.json(status, body) and res.send(status, body).",
+      "difficulty": "intermediate",
+      "milestone": "W3",
+      "depends_on": [
+        "RE-Q23"
+      ],
+      "good_first_issue": false,
+      "github_issue": "https://github.com/thepianistdirector/renewal-engine/issues/32"
+    },
+    {
+      "id": "RE-Q04",
+      "title": "Flag req.host reads whose meaning changes in Express 5",
+      "wave_name": "Find every line that must change",
+      "size": "S",
+      "objective": "In Express 5 req.host keeps the port number, which can break host checks and generated links. No automatic rewrite is safe here, so the tool must point a human at every read.",
+      "acceptance_criteria": [
+        "req.host reads are reported with file and line; req.hostname, comments and strings are not.",
+        "Nothing is rewritten.",
+        "pnpm run typecheck and pnpm test pass."
+      ],
+      "scope_paths": [
+        "src/recipes/express-4-to-5/rules/req-host.ts",
+        "tests/rule-req-host.test.ts"
+      ],
+      "test_command": "pnpm install --frozen-lockfile && pnpm run typecheck && pnpm test",
+      "expected_deliverable": "One focused pull request: flag req.host reads whose meaning changes in Express 5.",
+      "difficulty": "starter",
+      "milestone": "W3",
+      "depends_on": [
+        "RE-Q23"
+      ],
+      "good_first_issue": true,
       "github_issue": "https://github.com/thepianistdirector/renewal-engine/issues/6"
     },
     {
       "id": "RE-Q05",
-      "title": "Add Express 4 -> 5 wildcard route (*) transform with unsupported-pattern reporting",
-      "objective": "Extend the deterministic Express 4 -> 5 migration recipe to rewrite root-inclusive string-literal catch-all wildcard routes (app.get('*', ...) -> app.get('/{*splat}', ...), router.all('/files/*', ...) -> router.all('/files/{*splat}', ...)) for Express 5 / path-to-regexp v8, while flagging handlers reading req.params[0] or using dynamic/RegExp route patterns for human review.",
+      "title": "Rewrite catch-all wildcard routes for Express 5",
+      "wave_name": "Find every line that must change",
+      "size": "M",
+      "objective": "Express 5 changed route syntax, so app.get('*') no longer works and must become a named splat. This rule fixes the common cases and flags the ones that need a human.",
       "acceptance_criteria": [
-        "Deterministically rewrites simple string-literal wildcard routes to root-inclusive /{*splat} syntax without altering unrelated route handlers or formatting.",
-        "Verifies both the root path (/) and a nested path match identically across Express 4 and Express 5.",
-        "Surfaces handlers that read req.params[0] (whose capture shape changes in Express 5) as well as RegExp or variable-constructed routes as manual_review_required with file/line context.",
-        "Applying the recipe twice produces zero additional diff (strictly idempotent)."
+        "Both / and a nested path reach the same handler on Express 4.21.2 (old route) and Express 5.1.0 (rewritten route), shown by a test.",
+        "Running the rule twice adds no change.",
+        "pnpm run typecheck and pnpm test pass."
       ],
       "scope_paths": [
-        "src/recipes/express-4-to-5.ts",
-        "tests/recipe-express-4-to-5.test.ts"
+        "src/recipes/express-4-to-5/rules/wildcard.ts",
+        "tests/rule-wildcard.test.ts"
       ],
-      "test_command": "pnpm run typecheck && pnpm test",
-      "expected_deliverable": "A focused PR implementing the wildcard route transform, manual-review surfacing, and idempotence tests.",
+      "test_command": "pnpm install --frozen-lockfile && pnpm run typecheck && pnpm test",
+      "expected_deliverable": "One focused pull request: rewrite catch-all wildcard routes for Express 5.",
       "difficulty": "intermediate",
-      "milestone": "W2",
+      "milestone": "W3",
       "depends_on": [
-        "T5"
+        "RE-Q23"
       ],
       "good_first_issue": false,
       "github_issue": "https://github.com/thepianistdirector/renewal-engine/issues/7"
     },
     {
-      "id": "RE-Q06",
-      "title": "Add Markdown PR summary and SARIF exporters for differential reports",
-      "objective": "Allow maintainers to export differential verification dossiers into a concise PR-ready Markdown summary and a SARIF 2.1.0 artifact for regression and manual-review findings.",
+      "id": "RE-Q28",
+      "title": "Add `renewal plan` to list every needed change without editing",
+      "wave_name": "Find every line that must change",
+      "size": "S",
+      "objective": "Before changing anything, a maintainer wants to see the size of the job. This command shows every planned edit and every review item, and never writes a file.",
       "acceptance_criteria": [
-        "Add --format markdown and --format sarif options to renewal verify while keeping default JSON/human CLI output intact.",
-        "Markdown output clearly separates expected changes, regressions, unmeasured behavior, fault-sensitivity result, and rollback instructions.",
-        "SARIF output validates against SARIF 2.1.0 structure and includes exact file/line locations for findings.",
-        "Unit tests cover both clean passes and regression-detected reports."
+        "Running it on fixtures/express-4-to-5 lists every legacy call in app.mjs.",
+        "No file is modified (checked by hashing files before and after).",
+        "pnpm run typecheck and pnpm test pass."
       ],
       "scope_paths": [
-        "src/engine/report.ts",
+        "src/commands/plan.ts",
+        "src/recipes/express-4-to-5/index.ts",
         "src/cli.ts",
-        "tests/report-exporters.test.ts"
+        "tests/cli-plan.test.ts"
       ],
-      "test_command": "pnpm run typecheck && pnpm test",
-      "expected_deliverable": "A focused PR adding both exporters, CLI flag wiring, and structural tests.",
+      "test_command": "pnpm install --frozen-lockfile && pnpm run typecheck && pnpm test",
+      "expected_deliverable": "One focused pull request: add `renewal plan` to list every needed change without editing.",
       "difficulty": "intermediate",
       "milestone": "W3",
       "depends_on": [
-        "T6"
+        "RE-Q23"
       ],
       "good_first_issue": false,
-      "github_issue": "https://github.com/thepianistdirector/renewal-engine/issues/8"
+      "github_issue": "https://github.com/thepianistdirector/renewal-engine/issues/33"
     },
     {
-      "id": "RE-Q07",
-      "title": "Add second flagship JS/TS recipe: Zod v3 -> v4 starter recipe and fixtures",
-      "objective": "Deliver the second flagship Q1 JS/TS migration recipe (Zod v3 -> v4) with a minimal pinned fixture app, characterization cases, and a deliberately broken transform caught by the differential runner.",
+      "id": "RE-Q29",
+      "title": "Add `renewal apply`, with a dry run by default",
+      "wave_name": "Apply the change safely",
+      "size": "M",
+      "objective": "This is the moment the tool changes someone's code, so it has to be cautious by default and predictable when repeated. Maintainers see the exact diff first and write only when they ask.",
       "acceptance_criteria": [
-        "Add fixtures/zod-v3-to-v4/ with pinned baseline/target versions and deterministic characterization fixtures.",
-        "Implement src/recipes/zod-v3-to-v4.ts covering at least 3 concrete breaking API changes with idempotence verified.",
-        "Prove end-to-end differential pass on the clean recipe and differential failure on a deliberately broken variant."
+        "Dry run prints a diff and leaves files unchanged.",
+        "--write produces exactly the dry-run diff.",
+        "A second --write run changes no byte.",
+        "pnpm run typecheck and pnpm test pass."
       ],
       "scope_paths": [
-        "fixtures/zod-v3-to-v4/",
-        "src/recipes/zod-v3-to-v4.ts",
-        "tests/recipe-zod-v3-to-v4.test.ts"
+        "src/commands/apply.ts",
+        "src/engine/apply.ts",
+        "src/cli.ts",
+        "tests/cli-apply.test.ts"
       ],
-      "test_command": "pnpm run typecheck && pnpm test",
-      "expected_deliverable": "A focused PR adding the second verified JS/TS recipe and end-to-end differential tests.",
+      "test_command": "pnpm install --frozen-lockfile && pnpm run typecheck && pnpm test",
+      "expected_deliverable": "One focused pull request: add `renewal apply`, with a dry run by default.",
       "difficulty": "intermediate",
       "milestone": "W4",
       "depends_on": [
-        "T6"
+        "RE-Q28"
+      ],
+      "good_first_issue": false,
+      "github_issue": "https://github.com/thepianistdirector/renewal-engine/issues/34"
+    },
+    {
+      "id": "RE-Q30",
+      "title": "Prove every rule is repeatable and leaves unrelated code alone",
+      "wave_name": "Apply the change safely",
+      "size": "S",
+      "objective": "Reviewers trust automated changes only when they are small and safe to run twice. This test suite checks both properties for every rule on real and tricky snippets.",
+      "acceptance_criteria": [
+        "Every rule is covered by at least two snippets.",
+        "Idempotence and untouched-line checks pass for every snippet.",
+        "pnpm run typecheck and pnpm test pass."
+      ],
+      "scope_paths": [
+        "fixtures/snippets/express-4-to-5/",
+        "tests/recipe-idempotence.test.ts"
+      ],
+      "test_command": "pnpm install --frozen-lockfile && pnpm run typecheck && pnpm test",
+      "expected_deliverable": "One focused pull request: prove every rule is repeatable and leaves unrelated code alone.",
+      "difficulty": "intermediate",
+      "milestone": "W4",
+      "depends_on": [
+        "RE-Q24",
+        "RE-Q25",
+        "RE-Q26",
+        "RE-Q27"
+      ],
+      "good_first_issue": false,
+      "github_issue": "https://github.com/thepianistdirector/renewal-engine/issues/35"
+    },
+    {
+      "id": "RE-Q31",
+      "title": "Report the patterns a human must review",
+      "wave_name": "Apply the change safely",
+      "size": "S",
+      "objective": "Some changes cannot be made safely by a tool, and hiding them is how upgrades fail in production. This report lists each one with where it is, why it matters and what to do.",
+      "acceptance_criteria": [
+        "Every review item from the rules appears with file, line, reason and suggestion.",
+        "JSON output validates against a small schema in the test.",
+        "pnpm run typecheck and pnpm test pass."
+      ],
+      "scope_paths": [
+        "src/engine/review-report.ts",
+        "src/commands/plan.ts",
+        "src/commands/apply.ts",
+        "tests/review-report.test.ts"
+      ],
+      "test_command": "pnpm install --frozen-lockfile && pnpm run typecheck && pnpm test",
+      "expected_deliverable": "One focused pull request: report the patterns a human must review.",
+      "difficulty": "starter",
+      "milestone": "W4",
+      "depends_on": [
+        "RE-Q28"
+      ],
+      "good_first_issue": true,
+      "github_issue": "https://github.com/thepianistdirector/renewal-engine/issues/36"
+    },
+    {
+      "id": "RE-Q32",
+      "title": "Migrate the reference app and boot it on Express 5",
+      "wave_name": "Apply the change safely",
+      "size": "S",
+      "objective": "The first end-to-end proof is that the tool can take the Express 4 reference app and produce one that runs on Express 5. This test makes that proof automatic.",
+      "acceptance_criteria": [
+        "The migrated app boots on Express 5.1.0.",
+        "All non-intentional cases pass.",
+        "pnpm run typecheck and pnpm test pass."
+      ],
+      "scope_paths": [
+        "tests/express-migration-e2e.test.ts"
+      ],
+      "test_command": "pnpm install --frozen-lockfile && pnpm run typecheck && pnpm test",
+      "expected_deliverable": "One focused pull request: migrate the reference app and boot it on Express 5.",
+      "difficulty": "intermediate",
+      "milestone": "W4",
+      "depends_on": [
+        "RE-Q29",
+        "RE-Q14"
+      ],
+      "good_first_issue": false,
+      "github_issue": "https://github.com/thepianistdirector/renewal-engine/issues/37"
+    },
+    {
+      "id": "RE-Q33",
+      "title": "Run the old and new app side by side in separate processes",
+      "wave_name": "Prove behavior survived (v0.1)",
+      "size": "M",
+      "objective": "Comparing old and new behavior fairly means running both at once, isolated, on fresh ports. This runner starts, watches and stops both apps reliably.",
+      "acceptance_criteria": [
+        "Two instances (express4 and express5) start on different ports concurrently.",
+        "A crash or timeout is reported with the process output and leaves no orphan process.",
+        "pnpm run typecheck and pnpm test pass."
+      ],
+      "scope_paths": [
+        "src/engine/runner.ts",
+        "tests/engine-runner.test.ts"
+      ],
+      "test_command": "pnpm install --frozen-lockfile && pnpm run typecheck && pnpm test",
+      "expected_deliverable": "One focused pull request: run the old and new app side by side in separate processes.",
+      "difficulty": "intermediate",
+      "milestone": "W5",
+      "depends_on": [
+        "RE-Q17"
+      ],
+      "good_first_issue": false,
+      "github_issue": "https://github.com/thepianistdirector/renewal-engine/issues/38"
+    },
+    {
+      "id": "RE-Q34",
+      "title": "Compare old and new results and classify every difference",
+      "wave_name": "Prove behavior survived (v0.1)",
+      "size": "M",
+      "objective": "A good verdict separates the changes you expected from the ones you did not. This classifier turns two replays into a clear list: identical, expected, regression or not measured.",
+      "acceptance_criteria": [
+        "Identical apps give zero regressions.",
+        "An undeclared change is a regression naming the case and field; a declared one is an expected change.",
+        "pnpm run typecheck and pnpm test pass."
+      ],
+      "scope_paths": [
+        "src/engine/diff.ts",
+        "tests/engine-diff.test.ts"
+      ],
+      "test_command": "pnpm install --frozen-lockfile && pnpm run typecheck && pnpm test",
+      "expected_deliverable": "One focused pull request: compare old and new results and classify every difference.",
+      "difficulty": "intermediate",
+      "milestone": "W5",
+      "depends_on": [
+        "RE-Q13",
+        "RE-Q33"
+      ],
+      "good_first_issue": false,
+      "github_issue": "https://github.com/thepianistdirector/renewal-engine/issues/39"
+    },
+    {
+      "id": "RE-Q35",
+      "title": "Declare intended behavior changes in the recipe",
+      "wave_name": "Prove behavior survived (v0.1)",
+      "size": "S",
+      "objective": "Some upgrades change behavior on purpose, and reviewers need those changes stated up front. Making them structured data lets the comparison tell intended from accidental.",
+      "acceptance_criteria": [
+        "The validator rejects intended changes that name unknown cases or fields.",
+        "The comparison marks the declared Express 5 differences as expected.",
+        "pnpm run typecheck and pnpm test pass."
+      ],
+      "scope_paths": [
+        "src/schema/recipe.ts",
+        "src/recipes/express-4-to-5-manifest.ts",
+        "tests/recipe-intended-changes.test.ts"
+      ],
+      "test_command": "pnpm install --frozen-lockfile && pnpm run typecheck && pnpm test",
+      "expected_deliverable": "One focused pull request: declare intended behavior changes in the recipe.",
+      "difficulty": "intermediate",
+      "milestone": "W5",
+      "depends_on": [
+        "RE-Q34"
+      ],
+      "good_first_issue": false,
+      "github_issue": "https://github.com/thepianistdirector/renewal-engine/issues/40"
+    },
+    {
+      "id": "RE-Q36",
+      "title": "Plant a deliberately wrong change and require the check to catch it",
+      "wave_name": "Prove behavior survived (v0.1)",
+      "size": "S",
+      "objective": "A check that cannot catch a known mistake proves nothing. Every verification will run a planted fault first and refuse to pass if the fault slips through.",
+      "acceptance_criteria": [
+        "The 301 to 302 fault is detected as a regression on the redirect case.",
+        "Removing the redirect case from the suite makes the check report the harness as insensitive.",
+        "pnpm run typecheck and pnpm test pass."
+      ],
+      "scope_paths": [
+        "src/recipes/express-4-to-5/faults.ts",
+        "src/engine/fault-check.ts",
+        "tests/fault-check.test.ts"
+      ],
+      "test_command": "pnpm install --frozen-lockfile && pnpm run typecheck && pnpm test",
+      "expected_deliverable": "One focused pull request: plant a deliberately wrong change and require the check to catch it.",
+      "difficulty": "intermediate",
+      "milestone": "W5",
+      "depends_on": [
+        "RE-Q34",
+        "RE-Q29"
+      ],
+      "good_first_issue": false,
+      "github_issue": "https://github.com/thepianistdirector/renewal-engine/issues/41"
+    },
+    {
+      "id": "RE-Q37",
+      "title": "Add `renewal verify` for the full end-to-end check",
+      "wave_name": "Prove behavior survived (v0.1)",
+      "size": "M",
+      "objective": "This is v0.1: one command that migrates a copy of the app, runs old and new side by side, and gives a trustworthy verdict. Maintainers can finally answer 'did this upgrade change anything users rely on?'.",
+      "acceptance_criteria": [
+        "On the reference app it exits 0 with only declared changes.",
+        "With a deliberately broken rule it exits 1 naming the case.",
+        "With the redirect case removed it exits 2.",
+        "pnpm run typecheck and pnpm test pass."
+      ],
+      "scope_paths": [
+        "src/commands/verify.ts",
+        "src/cli.ts",
+        "tests/cli-verify.test.ts"
+      ],
+      "test_command": "pnpm install --frozen-lockfile && pnpm run typecheck && pnpm test",
+      "expected_deliverable": "One focused pull request: add `renewal verify` for the full end-to-end check.",
+      "difficulty": "advanced",
+      "milestone": "W5",
+      "depends_on": [
+        "RE-Q32",
+        "RE-Q35",
+        "RE-Q36"
+      ],
+      "good_first_issue": false,
+      "github_issue": "https://github.com/thepianistdirector/renewal-engine/issues/42"
+    },
+    {
+      "id": "RE-Q06",
+      "title": "Write a Markdown review and rollback report",
+      "wave_name": "Prove behavior survived (v0.1)",
+      "size": "S",
+      "objective": "Reviewers decide in pull requests, so the verdict has to arrive as a readable report there. It lists what changed, what was expected, what was not measured, and how to roll back.",
+      "acceptance_criteria": [
+        "Clean and regression runs match stored snapshots.",
+        "No secret redacted by a cleaner appears in the report.",
+        "pnpm run typecheck and pnpm test pass."
+      ],
+      "scope_paths": [
+        "src/engine/report-markdown.ts",
+        "src/commands/verify.ts",
+        "tests/report-markdown.test.ts"
+      ],
+      "test_command": "pnpm install --frozen-lockfile && pnpm run typecheck && pnpm test",
+      "expected_deliverable": "One focused pull request: write a Markdown review and rollback report.",
+      "difficulty": "starter",
+      "milestone": "W5",
+      "depends_on": [
+        "RE-Q37"
+      ],
+      "good_first_issue": true,
+      "github_issue": "https://github.com/thepianistdirector/renewal-engine/issues/8"
+    },
+    {
+      "id": "RE-Q38",
+      "title": "Export findings as SARIF for code-scanning tools",
+      "wave_name": "Prove behavior survived (v0.1)",
+      "size": "S",
+      "objective": "SARIF lets GitHub and other code-scanning tools show regressions and review items inline on a pull request. This brings Renewal Engine's findings to where reviewers already look.",
+      "acceptance_criteria": [
+        "Output validates against the SARIF 2.1.0 JSON schema in a test.",
+        "Each review item maps to a result with its file and line.",
+        "pnpm run typecheck and pnpm test pass."
+      ],
+      "scope_paths": [
+        "src/engine/report-sarif.ts",
+        "src/commands/verify.ts",
+        "tests/report-sarif.test.ts"
+      ],
+      "test_command": "pnpm install --frozen-lockfile && pnpm run typecheck && pnpm test",
+      "expected_deliverable": "One focused pull request: export findings as SARIF for code-scanning tools.",
+      "difficulty": "intermediate",
+      "milestone": "W5",
+      "depends_on": [
+        "RE-Q37"
+      ],
+      "good_first_issue": false,
+      "github_issue": "https://github.com/thepianistdirector/renewal-engine/issues/43"
+    },
+    {
+      "id": "RE-Q39",
+      "title": "Publish the v0.1 walkthrough and release notes",
+      "wave_name": "Prove behavior survived (v0.1)",
+      "size": "S",
+      "objective": "A release is only useful if a stranger can try it in ten minutes. This writes the walkthrough from install to a verified upgrade and the notes for v0.1.",
+      "acceptance_criteria": [
+        "Every command in the walkthrough runs as written on a clean clone (output pasted in the PR).",
+        "CHANGELOG lists only merged work.",
+        "git diff --check, pnpm run typecheck and pnpm test pass."
+      ],
+      "scope_paths": [
+        "docs/getting-started.md",
+        "CHANGELOG.md",
+        "package.json"
+      ],
+      "test_command": "pnpm install --frozen-lockfile && pnpm run typecheck && pnpm test",
+      "expected_deliverable": "One focused pull request: publish the v0.1 walkthrough and release notes.",
+      "difficulty": "starter",
+      "milestone": "W5",
+      "depends_on": [
+        "RE-Q37",
+        "RE-Q06"
+      ],
+      "good_first_issue": true,
+      "github_issue": "https://github.com/thepianistdirector/renewal-engine/issues/44"
+    },
+    {
+      "id": "RE-Q40",
+      "title": "Write the recipe author's guide",
+      "wave_name": "Recipes anyone can write (toward v0.2)",
+      "size": "S",
+      "objective": "The roadmap depends on many people writing recipes, so writing one must not require reading the engine. This guide walks through the Express recipe as a worked example.",
+      "acceptance_criteria": [
+        "Every API named in the guide exists on main (reviewer checks).",
+        "git diff --check passes."
+      ],
+      "scope_paths": [
+        "docs/recipe-guide.md"
+      ],
+      "test_command": "git diff --check",
+      "expected_deliverable": "One focused pull request: write the recipe author's guide.",
+      "difficulty": "starter",
+      "milestone": "W6",
+      "depends_on": [
+        "RE-Q37"
+      ],
+      "good_first_issue": true,
+      "github_issue": "https://github.com/thepianistdirector/renewal-engine/issues/45"
+    },
+    {
+      "id": "RE-Q41",
+      "title": "Add `renewal recipe check` to validate a new recipe",
+      "wave_name": "Recipes anyone can write (toward v0.2)",
+      "size": "M",
+      "objective": "Recipe authors need fast, local feedback before opening a pull request. One command tells them whether their recipe meets the project's bar.",
+      "acceptance_criteria": [
+        "The Express recipe passes.",
+        "A recipe missing a planted fault, or with a non-idempotent rule, fails with the exact reason.",
+        "pnpm run typecheck and pnpm test pass."
+      ],
+      "scope_paths": [
+        "src/commands/recipe-check.ts",
+        "src/cli.ts",
+        "tests/cli-recipe-check.test.ts"
+      ],
+      "test_command": "pnpm install --frozen-lockfile && pnpm run typecheck && pnpm test",
+      "expected_deliverable": "One focused pull request: add `renewal recipe check` to validate a new recipe.",
+      "difficulty": "intermediate",
+      "milestone": "W6",
+      "depends_on": [
+        "RE-Q37"
+      ],
+      "good_first_issue": false,
+      "github_issue": "https://github.com/thepianistdirector/renewal-engine/issues/46"
+    },
+    {
+      "id": "RE-Q42",
+      "title": "Specify the Zod 3 to 4 reference migration",
+      "wave_name": "Recipes anyone can write (toward v0.2)",
+      "size": "S",
+      "objective": "The second recipe proves the engine is not Express-only. This spec pins the versions, lists the breaking changes and names the planted fault before any code is written.",
+      "acceptance_criteria": [
+        "Versions are exact pins and every breaking change is cited.",
+        "git diff --check passes."
+      ],
+      "scope_paths": [
+        "docs/migrations/zod-v3-to-v4.md"
+      ],
+      "test_command": "git diff --check",
+      "expected_deliverable": "One focused pull request: specify the Zod 3 to 4 reference migration.",
+      "difficulty": "starter",
+      "milestone": "W6",
+      "depends_on": [],
+      "good_first_issue": true,
+      "github_issue": "https://github.com/thepianistdirector/renewal-engine/issues/47"
+    },
+    {
+      "id": "RE-Q07",
+      "title": "Build the Zod 3 to 4 reference app and recorded behavior",
+      "wave_name": "Recipes anyone can write (toward v0.2)",
+      "size": "M",
+      "objective": "A small validation API gives the Zod recipe a real app to prove itself on. Its recording captures what callers see when input is valid, invalid or coerced.",
+      "acceptance_criteria": [
+        "The suite passes on the zod 3 baseline.",
+        "A test shows at least one recorded case differs when the app runs on zod 4 unmigrated.",
+        "pnpm run typecheck and pnpm test pass."
+      ],
+      "scope_paths": [
+        "fixtures/zod-v3-to-v4/",
+        "package.json",
+        "pnpm-lock.yaml",
+        "tests/zod-fixture.test.ts"
+      ],
+      "test_command": "pnpm install --frozen-lockfile && pnpm run typecheck && pnpm test",
+      "expected_deliverable": "One focused pull request: build the Zod 3 to 4 reference app and recorded behavior.",
+      "difficulty": "intermediate",
+      "milestone": "W6",
+      "depends_on": [
+        "RE-Q42",
+        "RE-Q14"
       ],
       "good_first_issue": false,
       "github_issue": "https://github.com/thepianistdirector/renewal-engine/issues/9"
     },
     {
-      "id": "RE-Q08",
-      "title": "Add optional container isolation adapter (Docker/Podman) for differential runs",
-      "objective": "Deliver Q2 zero-trust local isolation via an opt-in container runner backend (--isolation container) so maintainers can execute private or untrusted fixtures with strict filesystem and network isolation while keeping local child-process isolation as default.",
+      "id": "RE-Q43",
+      "title": "Write the Zod 3 to 4 recipe rules",
+      "wave_name": "Recipes anyone can write (toward v0.2)",
+      "size": "M",
+      "objective": "This is the second real migration, written with the same engine and checks as Express. When it passes verify, the project has shown recipes travel across libraries.",
       "acceptance_criteria": [
-        "Define a clean ExecutionBackend interface (process default, container opt-in) without breaking existing local CLI behavior.",
-        "Container backend mounts fixture code read-only, disables outbound network (--network=none), and cleans up containers on exit or timeout.",
-        "Fails with a clear, actionable error if Docker/Podman is unavailable when --isolation container is requested.",
-        "Unit tests verify command construction, timeout cleanup, and missing-runtime error handling without requiring Docker in default CI."
+        "`renewal verify` on the Zod fixture exits 0 with the clean recipe and 1 with a deliberately broken rule.",
+        "Rules are idempotent on the fixture.",
+        "pnpm run typecheck and pnpm test pass."
       ],
       "scope_paths": [
-        "src/engine/isolation/",
-        "src/engine/diff-runner.ts",
-        "tests/isolation-container.test.ts"
+        "src/recipes/zod-v3-to-v4/",
+        "tests/recipe-zod-v3-to-v4.test.ts"
       ],
-      "test_command": "pnpm run typecheck && pnpm test",
-      "expected_deliverable": "A focused PR introducing the ExecutionBackend abstraction, container adapter, and unit tests.",
+      "test_command": "pnpm install --frozen-lockfile && pnpm run typecheck && pnpm test",
+      "expected_deliverable": "One focused pull request: write the Zod 3 to 4 recipe rules.",
       "difficulty": "advanced",
-      "milestone": "W4",
+      "milestone": "W6",
       "depends_on": [
-        "T6"
+        "RE-Q07",
+        "RE-Q23",
+        "RE-Q37"
       ],
       "good_first_issue": false,
-      "github_issue": "https://github.com/thepianistdirector/renewal-engine/issues/10"
+      "github_issue": "https://github.com/thepianistdirector/renewal-engine/issues/48"
     },
     {
       "id": "RE-Q09",
-      "title": "Build adversarial fault-injection mutator & Truth Score reporter for Express 4 -> 5",
-      "objective": "Upgrade the single deliberately broken transformation check into a reusable Q3 adversarial fault-injection suite that injects 5+ realistic migration bugs and reports the characterization suite's Truth Score (% of injected regressions caught).",
+      "title": "Plant five realistic faults and report a Truth Score",
+      "wave_name": "Recipes anyone can write (toward v0.2)",
+      "size": "M",
+      "objective": "One planted fault proves the check works once; five realistic ones show how much it can be trusted. The Truth Score is the share of planted faults caught, printed on every report.",
       "acceptance_criteria": [
-        "Implement at least 5 deterministic fault mutators under src/engine/mutators/express-4-to-5.ts.",
-        "Run each mutator against the characterization suite and report caught vs. escaped mutations as a clear Truth Score percentage with exact escaping-fault diagnostics.",
-        "Fail verification if any mandatory baseline mutator escapes detection.",
-        "Unit tests prove both 100% catch on the reference fixture and visible escape reporting when a fixture case is intentionally removed."
+        "The reference suite catches all five faults (100%).",
+        "Removing one suite case lowers the score and names the escaped fault.",
+        "pnpm run typecheck and pnpm test pass."
       ],
       "scope_paths": [
         "src/engine/mutators/",
-        "src/engine/report.ts",
-        "tests/fault-mutators.test.ts"
+        "src/engine/fault-check.ts",
+        "src/engine/report-markdown.ts",
+        "tests/truth-score.test.ts"
       ],
-      "test_command": "pnpm run typecheck && pnpm test",
-      "expected_deliverable": "A focused PR adding the fault-injection mutator suite, Truth Score calculation, and tests.",
+      "test_command": "pnpm install --frozen-lockfile && pnpm run typecheck && pnpm test",
+      "expected_deliverable": "One focused pull request: plant five realistic faults and report a Truth Score.",
       "difficulty": "intermediate",
-      "milestone": "W3",
+      "milestone": "W6",
       "depends_on": [
-        "T6"
+        "RE-Q36"
       ],
       "good_first_issue": false,
       "github_issue": "https://github.com/thepianistdirector/renewal-engine/issues/12"
     },
     {
-      "id": "RE-Q10",
-      "title": "Build Express route & contract auto-discoverer for characterization synthesis",
-      "objective": "Seed the Q2 Auto-Characterization Engine by scanning an Express codebase to automatically discover static HTTP routes and response shapes, emitting a draft fixtures.json characterization scaffold with explicit placeholders for nondeterministic fields.",
+      "id": "RE-Q08",
+      "title": "Run comparisons inside containers on request",
+      "wave_name": "Recipes anyone can write (toward v0.2)",
+      "size": "M",
+      "objective": "Teams with private or untrusted code want the old and new apps sealed off from the network and the rest of the disk. This adds an opt-in container mode while keeping plain processes as the default.",
       "acceptance_criteria": [
-        "Implement src/harness/discover-express.ts scanning JS/TS source files for static Express route registrations.",
-        "Emit valid fixtures.json cases ready to run with renewal capture, while flagging dynamic or computed routes for human review.",
-        "Never silently invent auth tokens or secrets; mark authenticated routes with explicit redacted header placeholders.",
-        "Unit tests verify discovery on the Express 4 reference fixture plus dynamic-route surfacing."
+        "Unit tests cover command construction, timeout cleanup and the missing-runtime error without Docker.",
+        "Default (process) behavior is unchanged.",
+        "pnpm run typecheck and pnpm test pass."
       ],
       "scope_paths": [
-        "src/harness/discover-express.ts",
+        "src/engine/isolation/",
+        "src/engine/runner.ts",
         "src/cli.ts",
-        "tests/discover-express.test.ts"
+        "tests/isolation-container.test.ts"
       ],
-      "test_command": "pnpm run typecheck && pnpm test",
-      "expected_deliverable": "A focused PR adding static Express route discovery, CLI wiring (renewal discover), and tests.",
-      "difficulty": "intermediate",
-      "milestone": "W4",
+      "test_command": "pnpm install --frozen-lockfile && pnpm run typecheck && pnpm test",
+      "expected_deliverable": "One focused pull request: run comparisons inside containers on request.",
+      "difficulty": "advanced",
+      "milestone": "W6",
       "depends_on": [
-        "T4"
+        "RE-Q33"
       ],
       "good_first_issue": false,
-      "github_issue": "https://github.com/thepianistdirector/renewal-engine/issues/13"
+      "github_issue": "https://github.com/thepianistdirector/renewal-engine/issues/10"
+    },
+    {
+      "id": "RE-Q44",
+      "title": "Specify the ESLint 8 to 9 flat-config migration",
+      "wave_name": "Recipes anyone can write (toward v0.2)",
+      "size": "S",
+      "objective": "ESLint 9's flat config is one of the most-postponed JavaScript upgrades, and the third planned recipe. This spec defines what must be preserved: the same files flagged for the same rules.",
+      "acceptance_criteria": [
+        "Versions are exact pins and every change is cited.",
+        "git diff --check passes."
+      ],
+      "scope_paths": [
+        "docs/migrations/eslint-8-to-9.md"
+      ],
+      "test_command": "git diff --check",
+      "expected_deliverable": "One focused pull request: specify the ESLint 8 to 9 flat-config migration.",
+      "difficulty": "starter",
+      "milestone": "W6",
+      "depends_on": [],
+      "good_first_issue": true,
+      "github_issue": "https://github.com/thepianistdirector/renewal-engine/issues/49"
     }
   ]
 }

@@ -1,17 +1,21 @@
 # Renewal Engine
 
-Renewal Engine is an open-source, local-first TypeScript/Node CLI and open migration recipe system that helps maintainers upgrade aging libraries and frameworks without silently losing behavior people rely on — pairing narrow deterministic transforms with differential characterization runs that catch subtle regressions a green build would miss.
+**Turn multi-month, high-anxiety framework upgrades into routine, evidence-backed pull requests you can trust in an afternoon.** Renewal Engine is an open-source (AGPL-3.0), local-first TypeScript/Node CLI, open migration recipe format, and adversarial differential execution harness that helps JS/TS and Python teams modernize aging libraries and frameworks without silently losing the behavior users rely on — keeping 100% of your code on your machine.
 
 ![Renewal Engine: aspirational concept, not an implemented product](assets/vision-concept.png)
 
-> **Status (2026-12-08):** Active early build toward **v0.1**. Governance, roadmap, validation invariants, and contributor quests are live; the v0.1 CLI and initial Express 4 -> Express 5 reference migration are currently under active development (tracked in [Issue #1](https://github.com/thepianistdirector/renewal-engine/issues/1) and [PROGRESS.md](PROGRESS.md)). The image above is a vision concept, not a screenshot (see [assets/README.md](assets/README.md)).
+> **Status (2026-12-08):** Active build toward **v0.1** (Q1 of our [12-month roadmap to v1.0](ROADMAP.md)). Governance, ambitious Q1–Q4 roadmap, validation invariants, and 10 scoped contributor quests are live; the v0.1 CLI and initial Express 4 -> Express 5 reference migration are currently under active development (tracked in [Issue #1](https://github.com/thepianistdirector/renewal-engine/issues/1) and [PROGRESS.md](PROGRESS.md)). The image above is a vision concept, not a screenshot (see [assets/README.md](assets/README.md)).
 
-## What v0.1 is proving
+## Why Renewal Engine exists
 
-1. **Pin a real migration:** Express 4 -> Express 5 on a self-contained reference fixture with explicit preserved contracts and non-goals.
-2. **Capture characterization fixtures:** Deterministic HTTP inputs, outputs, headers, and error paths with narrow, explicit nondeterministic normalizers.
-3. **Transform narrowly & idempotently:** Apply deterministic migration rules, flag unsupported patterns for human review, and guarantee zero-diff (or explicit refusal) on re-run.
-4. **Prove differential sensitivity:** Execute baseline and transformed candidate in isolated processes, report expected changes vs. regressions vs. unmeasured behavior, and **catch a deliberately broken transformation** alongside clear rollback guidance.
+Software does not stay stuck on Express 4, Pydantic v1, Zod v3, or ESLint 8 because rewriting syntax is hard. It stays stuck because **a green compiler and passing unit tests do not prove behavior survived**. Renewal Engine attacks the real bottleneck:
+
+1. **Characterization nets:** Capture (and by Q2 auto-discover) real runtime contracts — HTTP statuses, headers, bodies, errors, and side effects — with explicit, narrow normalizers for nondeterministic fields.
+2. **Narrow, idempotent recipes:** Apply deterministic AST/source transforms first, surface ambiguous semantic changes for human review, and guarantee zero-diff (or explicit refusal) on re-run.
+3. **Adversarial differential verification:** Run old and new versions side-by-side in isolated environments and **inject deliberate migration faults ("Truth Score")** so the harness proves it catches subtle regressions before any human reviews the PR.
+4. **Actionable decision dossiers:** Produce exact contract diffs, Markdown/SARIF review summaries, reproduction commands, and clear rollback guidance.
+
+See the full [12-Month Roadmap (Q1 -> Q4)](ROADMAP.md) for how v0.1 ladders to 25+ continuously mutation-tested recipes across JS/TS and Python, auto-characterization, container isolation, and Zero-CVE Legacy Rescue.
 
 ## How to run
 
@@ -35,17 +39,17 @@ pnpm test
 
 You can contribute either through **[Tanduna](https://tanduna.com/projects/renewal-engine)** or directly via a **GitHub Pull Request**:
 
-1. **Pick a scoped quest:** Browse [tanduna/quests.json](tanduna/quests.json) or open [GitHub `quest` issues](https://github.com/thepianistdirector/renewal-engine/issues?q=is%3Aissue+is%3Aopen+label%3Aquest) (look for [`good first issue`](https://github.com/thepianistdirector/renewal-engine/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22) to get started quickly).
-2. **Read the project contract & invariants:** Check [CONTRIBUTING.md](CONTRIBUTING.md), [AGENTS.md](AGENTS.md), and the [validation skill](.agents/skills/renewal-engine-validation/SKILL.md).
-3. **Build test-first in a focused branch/fork:** Keep changes strictly inside the quest's `scope_paths`, add a failing test before your fix/feature, and run the quest's `test_command`.
-4. **Open a PR (or submit via Tanduna):** Include exact command outputs for every acceptance criterion and list any unrun checks honestly.
+1. **Pick a scoped quest:** Browse [tanduna/quests.json](tanduna/quests.json) (10 well-scoped quests laddering directly into Q1–Q3 milestones) or open [GitHub `quest` issues](https://github.com/thepianistdirector/renewal-engine/issues?q=is%3Aissue+is%3Aopen+label%3Aquest). New here? Start with [`good first issue`](https://github.com/thepianistdirector/renewal-engine/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22).
+2. **Read the contract & validation invariants:** Check [CONTRIBUTING.md](CONTRIBUTING.md), [AGENTS.md](AGENTS.md), and the [validation skill](.agents/skills/renewal-engine-validation/SKILL.md).
+3. **Build test-first in a focused branch/fork:** Stay inside the quest's `scope_paths`, reproduce a failing check/test before implementing, and run the quest's `test_command`.
+4. **Open a PR (or submit via Tanduna):** Quote exact command outputs for every acceptance criterion and state any unrun checks honestly.
 
-## Scope boundaries (Year 1)
+## Scope guardrails (Year 1)
 
-- **Local-first by default:** Repositories and credentials stay on your machine; no automatic upload of private code to a hosted service.
+- **Local-first & private by default:** Your code and credentials stay under your control; zero hosted SaaS uploads by default.
 - **Human review required:** No automatic merging or unreviewed production migrations.
-- **Focused ecosystems first:** JS/TS first, Python second — not universal day-1 language support.
-- **Single-repo before multi-repo/DB:** Database schema and multi-repository migrations stay deferred until single-repo migrations are solid.
+- **Depth before sprawl:** JS/TS first, Python second — prove deep behavioral reliability before opening a universal language free-for-all.
+- **Single-repo mastery first:** Database-schema and multi-repository migrations stay deferred until single-repo upgrades are rock-solid.
 
 ## Existing foundations we learn from
 

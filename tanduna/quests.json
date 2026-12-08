@@ -33,7 +33,7 @@
     {
       "id": "RE-Q02",
       "title": "Document reference migration spec for Python Pydantic v1 -> v2",
-      "objective": "Design the second ecosystem reference migration (Python: Pydantic v1 -> v2) by pinning an open-source sample fixture, runtime versions, behavioral contracts to preserve, and a deliberately wrong transformation the differential check must reject.",
+      "objective": "Design the second ecosystem reference migration (Python: Pydantic v1 -> v2, laddering into Q2 Python launch) by pinning an open-source sample fixture, runtime versions, behavioral contracts to preserve, and a deliberately wrong transformation the differential check must reject.",
       "acceptance_criteria": [
         "Create docs/migrations/pydantic-v1-to-v2.md pinning Python version, Pydantic v1.x and v2.x exact versions, and compatible OSS license.",
         "List at least 5 concrete breaking API/behavior changes (e.g., .dict() -> .model_dump(), @validator -> @field_validator, orm_mode -> from_attributes, strict coercion differences).",
@@ -43,7 +43,7 @@
         "docs/migrations/pydantic-v1-to-v2.md"
       ],
       "test_command": "git diff --check",
-      "expected_deliverable": "A self-contained migration specification PR ready for a follow-up Python fixture and recipe implementation.",
+      "expected_deliverable": "A self-contained migration specification PR ready for the Q2 Python fixture and recipe implementation.",
       "difficulty": "starter",
       "milestone": "W1",
       "depends_on": [],
@@ -53,7 +53,7 @@
     {
       "id": "RE-Q03",
       "title": "Add JSON Schema and validation tests for recipe manifests",
-      "objective": "Publish a formal JSON Schema for Renewal Engine migration recipe manifests and add unit tests verifying that invalid or underspecified manifests fail with clear diagnostics.",
+      "objective": "Publish a formal JSON Schema for Renewal Engine Open Recipe Kit v1 manifests and add unit tests verifying that invalid or underspecified manifests fail with clear diagnostics.",
       "acceptance_criteria": [
         "Add schemas/recipe-manifest.schema.json covering id, name, ecosystem, supported baseline/target semver ranges, pinned runtime constraints, transforms, and declared out-of-scope patterns.",
         "Validate the bundled Express 4 -> 5 manifest against the schema in tests/recipe-schema.test.ts.",
@@ -65,7 +65,7 @@
         "tests/recipe-schema.test.ts"
       ],
       "test_command": "pnpm run typecheck && pnpm test",
-      "expected_deliverable": "A focused PR adding the schema file and positive/negative validation tests.",
+      "expected_deliverable": "A focused PR adding the Recipe Kit v1 schema file and positive/negative validation tests.",
       "difficulty": "starter",
       "milestone": "W4",
       "depends_on": [
@@ -126,7 +126,7 @@
     {
       "id": "RE-Q06",
       "title": "Add Markdown PR summary and SARIF exporters for differential reports",
-      "objective": "Allow maintainers to export differential verification results into a concise Markdown PR summary and a SARIF 2.1.0 artifact for regression and manual-review findings.",
+      "objective": "Allow maintainers to export differential verification dossiers into a concise PR-ready Markdown summary and a SARIF 2.1.0 artifact for regression and manual-review findings.",
       "acceptance_criteria": [
         "Add --format markdown and --format sarif options to renewal verify while keeping default JSON/human CLI output intact.",
         "Markdown output clearly separates expected changes, regressions, unmeasured behavior, fault-sensitivity result, and rollback instructions.",
@@ -150,8 +150,8 @@
     },
     {
       "id": "RE-Q07",
-      "title": "Add second TypeScript recipe: Zod v3 -> v4 starter recipe and fixtures",
-      "objective": "Prove that Renewal Engine's recipe format generalizes beyond Express by adding a bounded Zod v3 -> v4 migration recipe, a minimal pinned fixture app, characterization cases, and a deliberately broken transform caught by the differential runner.",
+      "title": "Add second flagship JS/TS recipe: Zod v3 -> v4 starter recipe and fixtures",
+      "objective": "Deliver the second flagship Q1 JS/TS migration recipe (Zod v3 -> v4) with a minimal pinned fixture app, characterization cases, and a deliberately broken transform caught by the differential runner.",
       "acceptance_criteria": [
         "Add fixtures/zod-v3-to-v4/ with pinned baseline/target versions and deterministic characterization fixtures.",
         "Implement src/recipes/zod-v3-to-v4.ts covering at least 3 concrete breaking API changes with idempotence verified.",
@@ -175,7 +175,7 @@
     {
       "id": "RE-Q08",
       "title": "Add optional container isolation adapter (Docker/Podman) for differential runs",
-      "objective": "Provide an opt-in container runner backend (--isolation container) so maintainers can execute baseline and candidate fixtures with strict filesystem and network isolation while keeping local child-process isolation as the zero-setup default.",
+      "objective": "Deliver Q2 zero-trust local isolation via an opt-in container runner backend (--isolation container) so maintainers can execute private or untrusted fixtures with strict filesystem and network isolation while keeping local child-process isolation as default.",
       "acceptance_criteria": [
         "Define a clean ExecutionBackend interface (process default, container opt-in) without breaking existing local CLI behavior.",
         "Container backend mounts fixture code read-only, disables outbound network (--network=none), and cleans up containers on exit or timeout.",
@@ -196,6 +196,56 @@
       ],
       "good_first_issue": false,
       "github_issue": "https://github.com/thepianistdirector/renewal-engine/issues/10"
+    },
+    {
+      "id": "RE-Q09",
+      "title": "Build adversarial fault-injection mutator & Truth Score reporter for Express 4 -> 5",
+      "objective": "Upgrade the single deliberately broken transformation check into a reusable Q3 adversarial fault-injection suite that injects 5+ realistic migration bugs and reports the characterization suite's Truth Score (% of injected regressions caught).",
+      "acceptance_criteria": [
+        "Implement at least 5 deterministic fault mutators under src/engine/mutators/express-4-to-5.ts.",
+        "Run each mutator against the characterization suite and report caught vs. escaped mutations as a clear Truth Score percentage with exact escaping-fault diagnostics.",
+        "Fail verification if any mandatory baseline mutator escapes detection.",
+        "Unit tests prove both 100% catch on the reference fixture and visible escape reporting when a fixture case is intentionally removed."
+      ],
+      "scope_paths": [
+        "src/engine/mutators/",
+        "src/engine/report.ts",
+        "tests/fault-mutators.test.ts"
+      ],
+      "test_command": "pnpm run typecheck && pnpm test",
+      "expected_deliverable": "A focused PR adding the fault-injection mutator suite, Truth Score calculation, and tests.",
+      "difficulty": "intermediate",
+      "milestone": "W3",
+      "depends_on": [
+        "T6"
+      ],
+      "good_first_issue": false,
+      "github_issue": "https://github.com/thepianistdirector/renewal-engine/issues/12"
+    },
+    {
+      "id": "RE-Q10",
+      "title": "Build Express route & contract auto-discoverer for characterization synthesis",
+      "objective": "Seed the Q2 Auto-Characterization Engine by scanning an Express codebase to automatically discover static HTTP routes and response shapes, emitting a draft fixtures.json characterization scaffold with explicit placeholders for nondeterministic fields.",
+      "acceptance_criteria": [
+        "Implement src/harness/discover-express.ts scanning JS/TS source files for static Express route registrations.",
+        "Emit valid fixtures.json cases ready to run with renewal capture, while flagging dynamic or computed routes for human review.",
+        "Never silently invent auth tokens or secrets; mark authenticated routes with explicit redacted header placeholders.",
+        "Unit tests verify discovery on the Express 4 reference fixture plus dynamic-route surfacing."
+      ],
+      "scope_paths": [
+        "src/harness/discover-express.ts",
+        "src/cli.ts",
+        "tests/discover-express.test.ts"
+      ],
+      "test_command": "pnpm run typecheck && pnpm test",
+      "expected_deliverable": "A focused PR adding static Express route discovery, CLI wiring (renewal discover), and tests.",
+      "difficulty": "intermediate",
+      "milestone": "W1",
+      "depends_on": [
+        "T4"
+      ],
+      "good_first_issue": false,
+      "github_issue": "https://github.com/thepianistdirector/renewal-engine/issues/13"
     }
   ]
 }

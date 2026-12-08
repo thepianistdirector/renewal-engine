@@ -1,0 +1,32 @@
+{
+  "name": "renewal-engine",
+  "version": "0.1.0-alpha.1",
+  "description": "Local-first open migration engine pairing narrow deterministic recipes with adversarial differential behavior verification.",
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/thepianistdirector/renewal-engine.git"
+  },
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "packageManager": "pnpm@12.15.0",
+  "bin": {
+    "renewal": "./dist/cli.js"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "tsc -p tsconfig.json && vitest run",
+    "cli": "tsx src/cli.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.2",
+    "express4": "npm:express@4.21.2",
+    "express5": "npm:express@5.1.0",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2",
+    "vitest": "^3.0.4"
+  }
+}

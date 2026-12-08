@@ -1,0 +1,6 @@
+node_modules/
+dist/
+coverage/
+.renewal-tmp/
+*.log
+.DS_Store

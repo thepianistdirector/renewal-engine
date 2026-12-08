@@ -4,7 +4,7 @@
 
 ![Renewal Engine: aspirational concept, not an implemented product](assets/vision-concept.png)
 
-> **Status (2026-12-08):** Launch-ready planning and governance baseline; no runtime code is merged on `main` yet (v0.1 TypeScript CLI scaffold is queued next as T3 in [Issue #1](https://github.com/thepianistdirector/renewal-engine/issues/1); see [PROGRESS.md](PROGRESS.md) and the [12-month roadmap to v1.0](ROADMAP.md)). The image above is a vision concept, not a screenshot (see [assets/README.md](assets/README.md)).
+> **Status (2026-12-08):** Foundation merged: the `renewal` TypeScript/Node 22 CLI scaffold, the recipe manifest contract (exact version pins enforced), and the pinned Express 4.21.2 -> 5.1.0 reference fixture ([#14](https://github.com/thepianistdirector/renewal-engine/pull/14)). The characterization harness, recipe transforms and differential runner (T4–T6 in [Issue #1](https://github.com/thepianistdirector/renewal-engine/issues/1)) are not merged yet; see [PROGRESS.md](PROGRESS.md) and the [12-month roadmap to v1.0](ROADMAP.md). The image above is a vision concept, not a screenshot (see [assets/README.md](assets/README.md)).
 
 ## Why Renewal Engine exists
 
@@ -21,19 +21,19 @@ See the full [12-Month Roadmap (Q1 -> Q4)](ROADMAP.md) for how v0.1 ladders to 2
 
 **Prerequisites:** Node.js 22+ and `pnpm` (or `corepack enable`).
 
-Validate repository quests and metadata today:
+Build, test and try the CLI:
 
 ```sh
-node scripts/validate-quests.mjs
-```
-
-Once the v0.1 TypeScript scaffold lands (Issue #1, T3–T6), local build and verification run with:
-
-```sh
-pnpm install
+corepack enable
+pnpm install --frozen-lockfile
 pnpm run typecheck
-pnpm test
+pnpm test                                # builds dist/ then runs Vitest
+pnpm run cli -- list-recipes             # lists built-in recipes
+pnpm run cli -- inspect express-4-to-5   # shows pins, preserved contracts and fault checks
+node scripts/validate-quests.mjs         # validates tanduna/quests.json
 ```
+
+The tests start the reference fixture on real Express 4.21.2 (all documented contracts pass) and show the unmigrated fixture failing on Express 5.1.0. Migrating it (`renewal apply`) and comparing behavior (`renewal verify`) are the next roadmap tasks.
 
 ## How to contribute
 

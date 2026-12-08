@@ -1,0 +1,2 @@
+Renewal Engine Reference Fixture Manual (Express 4 -> 5)
+Line 2: Static payload verified by characterization tests.

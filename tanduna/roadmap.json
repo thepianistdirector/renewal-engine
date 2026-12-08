@@ -1,0 +1,92 @@
+{
+  "vision": "Upgrading a library your software depends on should be a pull request you review in an afternoon, not a project you postpone for years. Renewal Engine records how your app behaves today, makes only the narrow changes the new major version needs, runs the old and new app side by side on the same requests, and shows every difference before you merge. It plants a deliberate mistake to prove the check would notice one. Everything runs on your machine, and every recipe is open. We want falling behind on dependencies to stop being normal: maintainers, small teams, hospitals and public services keep their software current on the same terms as large companies, because the tool, the recipes and the proof are free.",
+  "horizons": [
+    {
+      "label": "5 years",
+      "summary": "Falling behind on dependencies stops being normal. For the libraries the catalog covers, most active projects stay within one major version of current, and security teams clear vulnerability backlogs by merging verified upgrade pull requests instead of scheduling rewrites. Organizations without a migration team keep their software current for free, on their own machines. Before a maintainer ships a breaking change, they can see which real apps it would affect and how.",
+      "goals": [
+        "Most active projects that use a covered library stay within one major version of current.",
+        "Security teams close dependency vulnerabilities by merging verified upgrade PRs, not by planning rewrites.",
+        "Library maintainers check a shared behavior record to see which real apps a breaking change would affect before they release it.",
+        "Hospitals, public services and nonprofits keep their software current with free recipes that run on their own machines.",
+        "A tested recipe ships alongside most major releases of popular JavaScript, TypeScript and Python libraries."
+      ]
+    },
+    {
+      "label": "3 years",
+      "summary": "Renewal Engine is how major upgrades ship. Library authors publish a tested recipe with each major release, so their users get a reviewed upgrade pull request with behavioral proof within days. The catalog covers more than 200 migrations across JavaScript, TypeScript and Python, with community support for Go, Ruby and Java. Upgrades that span several services or a database schema run as staged, rehearsed steps.",
+      "goals": [
+        "More than 200 tested migrations across JavaScript, TypeScript and Python.",
+        "Library authors publish a recipe with each major release, and users receive an upgrade PR within days.",
+        "Community-maintained recipes for Go, Ruby and Java, including a bridge to OpenRewrite.",
+        "Multi-service and database-schema upgrades run as staged, rehearsed steps that keep code rollback separate from data changes.",
+        "A public record shows which behaviors really change in each major release of popular libraries, built from real recordings."
+      ]
+    },
+    {
+      "label": "12 months",
+      "summary": "By November 2027, a team can keep a whole JavaScript, TypeScript or Python codebase current with routine pull requests instead of a migration quarter. v1.0 freezes the recipe format, more than 25 recipes are mutation-tested continuously, every report carries a Truth Score, and real open-source maintainers merge more than 70% of the upgrades we propose.",
+      "goals": [
+        "v0.1 in February: one command upgrades an Express 4 app to Express 5 with a review and rollback report.",
+        "Python joins in the spring: Pydantic v1 to v2 ships with the same proof as Express.",
+        "More than 25 recipes are mutation-tested continuously, each with a published Truth Score.",
+        "25 volunteer open-source projects receive verified upgrades, and maintainers merge more than 70% of them.",
+        "v1.0 freezes the recipe format and the protocol other languages plug into.",
+        "`renewal audit` points each vulnerable or end-of-life dependency at a verified upgrade."
+      ]
+    }
+  ],
+  "quarters": [
+    {
+      "label": "Q1 · Dec 2026–Feb 2027",
+      "status": "now",
+      "theme": "From a recording of today's behavior to a verified Express 5 upgrade (v0.1)",
+      "summary": "Six two-week waves take the project from nothing to v0.1. Contributors first build the recording format and `renewal capture`, then cover the edge cases that break real Express apps, then `renewal plan` and `renewal apply`. In February `renewal verify` runs the old and new app side by side, proves it catches a planted mistake and writes a review and rollback report. The last wave opens recipes to outside authors, starts Zod 3 to 4 and lines up five pilot projects.",
+      "goals": [
+        "Anyone can record how an Express 4 app behaves and check a live app against the recording.",
+        "`renewal plan` lists every line that must change for Express 5 without editing a file.",
+        "`renewal apply` rewrites narrowly and repeatably, and the migrated reference app boots on Express 5.",
+        "v0.1: `renewal verify` flags every changed behavior, catches a planted mistake and writes a rollback report.",
+        "An outside contributor can write and check a recipe with a guide and one command.",
+        "Five Express 4 pilot projects are lined up with a consent request ready."
+      ]
+    },
+    {
+      "label": "Q2 · Mar–May 2027",
+      "status": "next",
+      "theme": "v0.2: more JavaScript recipes, apps with weak tests, and Python",
+      "summary": "Zod 3 to 4 and ESLint 8 to 9 join Express, the tool drafts starter recordings for apps with few tests, and comparisons can run inside containers with no network access. Pydantic v1 to v2 becomes the first Python recipe. The first pilot projects receive real upgrade pull requests. By the end, a Python team, or a team whose app has weak tests, can upgrade with the same proof as Express users.",
+      "goals": [
+        "Zod 3 to 4 and ESLint 8 to 9 recipes pass `renewal verify` with planted faults caught.",
+        "Pydantic v1 to v2 ships as the first Python recipe.",
+        "Starter recordings are drafted automatically for apps with few tests.",
+        "Comparisons can run in sealed containers with no network access.",
+        "The first five pilot projects receive upgrade PRs, and their merge outcomes are published."
+      ]
+    },
+    {
+      "label": "Q3 · Jun–Aug 2027",
+      "status": "later",
+      "theme": "Proven in the wild: 15 recipes, 25 pilot projects, published merge rate",
+      "summary": "Every report carries a Truth Score from ten or more realistic planted mistakes. The catalog reaches 15 recipes, and 25 volunteer open-source projects receive upgrades through normal pull requests, with the merge rate published against a target above 70%. By the end, a maintainer can judge from public evidence whether a recipe deserves trust before using it.",
+      "goals": [
+        "15 recipes in the catalog, each with a published Truth Score.",
+        "Every report scores the check against ten or more realistic planted mistakes.",
+        "25 volunteer open-source projects receive upgrade PRs.",
+        "The pilot merge rate is published, with a target above 70%."
+      ]
+    },
+    {
+      "label": "Q4 · Sep–Nov 2027",
+      "status": "later",
+      "theme": "v1.0: a stable format and routine upgrades across a whole codebase",
+      "summary": "The recipe format and the language protocol are frozen as v1.0. More than 25 recipes are tested continuously, `renewal audit` points each vulnerable or end-of-life dependency at a verified upgrade, and several upgrades can be chained in one repository with a checkpoint and rollback between steps. By the end, a team keeps its codebase current with routine pull requests.",
+      "goals": [
+        "v1.0 freezes the recipe format and the protocol other languages plug into.",
+        "More than 25 recipes are mutation-tested continuously.",
+        "`renewal audit` maps vulnerable and end-of-life dependencies to verified upgrades.",
+        "Several upgrades chain in one repository, with a checkpoint and rollback between steps."
+      ]
+    }
+  ]
+}

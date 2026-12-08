@@ -10,26 +10,26 @@ This page is the plan. [PROGRESS.md](PROGRESS.md) tracks what has actually lande
 
 ## Next 3 months (December 2026 – February 2027)
 
-Work is split into waves of about two weeks. Each wave has a name and one sentence that is true once it is done. Every task in a wave is a [GitHub `quest` issue](https://github.com/thepianistdirector/renewal-engine/issues?q=is%3Aissue+is%3Aopen+label%3Aquest) and a task on Tanduna; the full list is in [tanduna/quests.json](tanduna/quests.json).
+Work is split into six waves of two weeks. Each wave has a name and one sentence that is true once it is done. Every task in a wave is a [GitHub `quest` issue](https://github.com/thepianistdirector/renewal-engine/issues?q=is%3Aissue+is%3Aopen+label%3Aquest) and a quest on [Tanduna](https://tanduna.com/projects/renewal-engine/roadmap); the full list of 51 quests is in [tanduna/quests.json](tanduna/quests.json), and the long-term plan in machine-readable form is in [tanduna/roadmap.json](tanduna/roadmap.json).
 
-**December 2026: record what the app does today.** We define a file that stores how an app answers a set of requests, add cleaners for the values that change on every run (dates, ports, session tokens), and replay a recording against a running app. By the end of the month anyone can record the example Express 4 app and check a live app against that recording with `renewal capture`. The second wave starts on the cases that break real apps: query strings, cookies and errors thrown inside async handlers.
-*Waves: Record what the app does today (Dec 9–22); Catch the edge cases that break real apps (Dec 23 – Jan 5).*
+**December 2026: record what the app does today.** We define a file that stores how an app answers a set of requests, add cleaners for the values that change on every run (dates, ports, session tokens), replay a recording against a running app, and explain recordings with one worked example. By December 21 anyone can record the example Express 4 app and check a live app against that recording with `renewal capture`. The second wave covers the cases that break real apps: query strings, cookies, errors thrown inside async handlers, "back" redirects and unusual status codes, optional route parameters and submitted form data.
+*Waves: Record what the app does today (Dec 8–21); Catch the edge cases that break real apps (Dec 22 – Jan 4).*
 
-**January 2027: find, then change, every line that must move.** Recordings learn to detect their own flakiness, and a starter recording can be drafted from an app's routes. Then `renewal plan` lists every Express 4 call that must change and every risky pattern a person should look at, without editing a file. At the end of the month `renewal apply` starts making those edits: narrowly, leaving unrelated code alone, and giving the same result if run twice.
-*Waves: Find every line that must change (Jan 6–19); Apply the change safely (Jan 20 – Feb 2).*
+**January 2027: find, then change, every line that must move.** Recordings learn to detect their own flakiness, and a starter recording can be drafted from an app's routes. Then `renewal plan` lists every Express 4 call that must change and every risky pattern a person should look at, without editing a file. At the end of the month `renewal apply` makes those edits narrowly, leaves unrelated code alone, gives the same result if run twice, and covers the remaining Express 5 changes (optional route parameters, "back" redirects, form-body parsing and the removed `req.param()`).
+*Waves: Find every line that must change (Jan 5–18); Apply the change safely (Jan 19 – Feb 1).*
 
-**February 2027: prove it, and ship v0.1.** The migrated example app boots on Express 5. `renewal verify` runs the old and new app side by side, sorts every difference into "changed on purpose", "regression" or "not measured", plants a deliberate mistake to prove it would notice one, and writes a review and rollback report. That is v0.1. The last two weeks open the project to other people's recipes: a guide for recipe authors, a one-command recipe check, the Zod 3 to 4 recipe, and a score for how many planted mistakes each check catches.
-*Waves: Prove behavior survived (Feb 3–16, v0.1); Recipes anyone can write (Feb 17 – Mar 2).*
+**February 2027: prove it, and ship v0.1.** The migrated example app boots on Express 5. `renewal verify` runs the old and new app side by side, sorts every difference into "changed on purpose", "regression" or "not measured", plants a deliberate mistake to prove it would notice one, and writes a review and rollback report, also as SARIF for code-scanning tools. That is v0.1. The last two weeks open the project to other people's recipes: a guide for recipe authors, a one-command recipe check, the Zod 3 to 4 recipe, a Truth Score for how many planted mistakes each check catches, opt-in container isolation, the ESLint 8 to 9 spec, and a list of five Express 4 projects for the first pilot upgrades.
+*Waves: Prove behavior survived (Feb 2–15, v0.1); Recipes anyone can write (Feb 16 – Mar 1).*
 
-| Wave | Dates | True once it is done |
-|---|---|---|
-| Start now | open | Two specs that need nothing else first: the Pydantic v1 to v2 migration and a formal schema for recipe files. |
-| 1. Record what the app does today | Dec 9 – Dec 22 | Anyone can record how the Express 4 example app behaves as a replayable file and check a live app against it. |
-| 2. Catch the edge cases that break real apps | Dec 23 – Jan 5 | Recordings cover query parsing, cookies and async errors, flaky recordings are detected, and a starter recording can be drafted from an app's routes. |
-| 3. Find every line that must change | Jan 6 – Jan 19 | `renewal plan` lists every Express 4 call that must change and every risky pattern a person must review, without touching any file. |
-| 4. Apply the change safely | Jan 20 – Feb 2 | `renewal apply` rewrites an Express 4 app narrowly and repeatably, and the migrated example app boots on Express 5. |
-| 5. Prove behavior survived (v0.1) | Feb 3 – Feb 16 | `renewal verify` runs old and new side by side, flags every changed behavior, proves it catches a planted mistake, and writes a review and rollback report. |
-| 6. Recipes anyone can write | Feb 17 – Mar 2 | An outside contributor can write and check a new recipe with a guide and one command, the Zod 3 to 4 recipe exists, and every report carries a score for planted mistakes caught. |
+| Wave | Dates | Quests | True once it is done |
+|---|---|---|---|
+| Start now | open | 2 | Two specs that need nothing else first: the Pydantic v1 to v2 migration and a formal schema for recipe files. |
+| 1. Record what the app does today | Dec 8 – Dec 21 | 8 | Anyone can record how the Express 4 example app behaves as a replayable file and check a live app against it. |
+| 2. Catch the edge cases that break real apps | Dec 22 – Jan 4 | 9 | Recordings cover query parsing, cookies, async errors, redirects, optional route parameters and form bodies; flaky recordings are detected, and a starter recording can be drafted from an app's routes. |
+| 3. Find every line that must change | Jan 5 – Jan 18 | 9 | `renewal plan` lists every Express 4 call that must change and every risky pattern a person must review, without touching any file. |
+| 4. Apply the change safely | Jan 19 – Feb 1 | 8 | `renewal apply` rewrites an Express 4 app narrowly and repeatably, covers the remaining Express 5 breaking changes, and the migrated example app boots on Express 5. |
+| 5. Prove behavior survived (v0.1) | Feb 2 – Feb 15 | 8 | `renewal verify` runs old and new side by side, flags every changed behavior, proves it catches a planted mistake, and writes a review and rollback report. |
+| 6. Recipes anyone can write | Feb 16 – Mar 1 | 9 | An outside contributor can write and check a new recipe with a guide and one command, the Zod 3 to 4 recipe exists, every report carries a Truth Score, and the first pilot projects are lined up. |
 
 ![Four stations: recording, a narrow change, a side-by-side comparison and a report with one flagged row](docs/assets/pipeline.png)
 
@@ -37,7 +37,7 @@ Work is split into waves of about two weeks. Each wave has a name and one senten
 
 **December – February: v0.1.** At the end, someone with an Express 4 app can run one command, get a narrow upgrade to Express 5, and read a report that says which behaviors stayed the same, which changed on purpose and which were never measured. No tool gives them that today.
 
-**March – May: v0.2 and Python.** Zod 3 to 4 and ESLint 8 to 9 join Express, the tool drafts a starter recording for apps with few tests, comparisons can run inside containers with no network access, and the first Python recipe (Pydantic v1 to v2) ships. At the end, a Python team, or a team whose app has weak tests, can upgrade with the same proof.
+**March – May: v0.2 and Python.** Zod 3 to 4 and ESLint 8 to 9 join Express, the tool drafts a starter recording for apps with few tests, comparisons can run inside containers with no network access, the first Python recipe (Pydantic v1 to v2) ships, and the first five pilot projects receive real upgrade pull requests. At the end, a Python team, or a team whose app has weak tests, can upgrade with the same proof.
 
 **June – August: proven in the wild.** Every report carries a score: how many of ten or more realistic planted mistakes the check caught. The catalog reaches 15 recipes, and 25 volunteer open-source projects receive upgrades through normal pull requests, with the merge rate published (the target is above 70%). At the end, a maintainer can judge from public evidence whether a recipe deserves trust before using it.
 

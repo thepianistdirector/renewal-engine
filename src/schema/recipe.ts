@@ -54,12 +54,23 @@ const NON_EMPTY_STRING_FIELDS: ReadonlyArray<keyof RecipeManifest> = [
 const ALLOWED_ECOSYSTEMS = new Set<string>(['js-ts', 'python']);
 
 // Exact versions only: a pin must never float.
-// js-ts: full SemVer 2.0.0 (MAJOR.MINOR.PATCH with optional prerelease/build).
-// python: PEP 440 public version without specifiers or wildcards.
+// js-ts: SemVer 2.0.0 (numeric prerelease identifiers without leading zeros).
+// python: PEP 440 public version (all accepted spellings, no local segment,
+// specifiers or wildcards), following packaging's VERSION_PATTERN.
+const SEMVER_PRERELEASE_ID = '(?:0|[1-9]\\d*|\\d*[A-Za-z-][0-9A-Za-z-]*)';
 const EXACT_VERSION_RE: Record<Ecosystem, RegExp> = {
-  'js-ts':
-    /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$/,
-  python: /^(?:\d+!)?\d+(?:\.\d+)*(?:(?:a|b|rc)\d+)?(?:\.post\d+)?(?:\.dev\d+)?$/,
+  'js-ts': new RegExp(
+    '^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)' +
+      `(?:-${SEMVER_PRERELEASE_ID}(?:\\.${SEMVER_PRERELEASE_ID})*)?` +
+      '(?:\\+[0-9A-Za-z-]+(?:\\.[0-9A-Za-z-]+)*)?$',
+  ),
+  python: new RegExp(
+    '^v?(?:\\d+!)?\\d+(?:\\.\\d+)*' +
+      '(?:[-_.]?(?:alpha|a|beta|b|preview|pre|c|rc)[-_.]?\\d*)?' +
+      '(?:-\\d+|[-_.]?(?:post|rev|r)[-_.]?\\d*)?' +
+      '(?:[-_.]?dev[-_.]?\\d*)?$',
+    'i',
+  ),
 };
 
 export function validateRecipeManifest(input: unknown): ValidationResult {

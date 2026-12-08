@@ -1,0 +1,63 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Verify AGPL-3.0 license integrity
+        run: |
+          test -s LICENSE
+          grep -q "GNU AFFERO GENERAL PUBLIC LICENSE" LICENSE
+          grep -q "Version 3, 19 November 2007" LICENSE
+
+      - name: Validate repository JSON files
+        run: |
+          python3 - <<'PY'
+          import json, pathlib, sys
+
+          files = [
+              ".github/review-models.json",
+              "project-plan.json",
+              "task-contracts.json",
+              "tanduna/quests.json",
+          ]
+          for path_str in files:
+              p = pathlib.Path(path_str)
+              if p.exists():
+                  with p.open("r", encoding="utf-8") as fh:
+                      json.load(fh)
+                  print(f"OK: {path_str}")
+          PY
+
+      - name: Check whitespace and conflict markers
+        run: |
+          git diff --check "$(git hash-object -t tree /dev/null)" HEAD -- ':!assets/*' ':!LICENSE'
+
+      - name: Validate Tanduna quests schema (when present)
+        if: hashFiles('scripts/validate-quests.mjs') != ''
+        run: node scripts/validate-quests.mjs
+
+      - name: Setup Node.js and pnpm (when package.json present)
+        if: hashFiles('package.json') != ''
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Enable corepack and run typecheck & tests (when package.json present)
+        if: hashFiles('package.json') != ''
+        run: |
+          corepack enable
+          pnpm install --frozen-lockfile
+          pnpm run typecheck
+          pnpm test

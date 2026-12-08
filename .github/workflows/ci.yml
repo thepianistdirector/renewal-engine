@@ -10,6 +10,7 @@ permissions:
 
 jobs:
   verify:
+    name: ${{ (github.event_name != 'pull_request' || github.event.label.name == 'ready-to-merge') && 'verify' || 'verify-ignored-label' }}
     if: github.event_name != 'pull_request' || github.event.label.name == 'ready-to-merge'
     runs-on: ubuntu-latest
     steps:

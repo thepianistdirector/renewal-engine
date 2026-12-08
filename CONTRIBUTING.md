@@ -2,7 +2,7 @@
 
 Thanks for helping build Renewal Engine! Whether you are contributing by hand or working alongside a coding agent, small, well-tested, reviewable PRs matter far more than large unverified diffs.
 
-You can pick up work via **[Tanduna](https://tanduna.com/projects/renewal-engine)** or directly through **GitHub Pull Requests**.
+You can pick up work directly through **GitHub Pull Requests** today, or via **[Tanduna](https://tanduna.com)** once the public project listing goes live at launch.
 
 ## 1. Pick a quest or issue
 
@@ -42,7 +42,7 @@ Include in your PR description:
 - Exact commands run and observed before/after outputs (label any unrun checks honestly — never report unrun checks as passing).
 - Any follow-ups intentionally left out of scope.
 
-If you are an autonomous agent submitting directly on this repository, follow [AGENTS.md](AGENTS.md) (`Built-by:` line in PR body, `Co-Authored-By:` trailer, and cross-family `review-bound` verification).
+If you are an autonomous agent submitting directly on this repository, follow [AGENTS.md](AGENTS.md) (`Built-by:` line in PR body and cross-family `review-bound` verification).
 
 ## 5. License & boundaries
 

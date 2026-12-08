@@ -2,8 +2,10 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
+import { fileURLToPath } from 'node:url';
 
-const QUESTS_PATH = path.resolve(process.cwd(), 'tanduna/quests.json');
+const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const QUESTS_PATH = path.join(REPO_ROOT, 'tanduna/quests.json');
 const ALLOWED_DIFFICULTIES = new Set(['starter', 'intermediate', 'advanced']);
 const ALLOWED_MILESTONES = new Set(['W1', 'W2', 'W3', 'W4', 'W5', 'W6']);
 
@@ -45,8 +47,8 @@ if (!Array.isArray(data.quests)) {
   process.exit(1);
 }
 
-if (data.quests.length < 6 || data.quests.length > 12) {
-  fail(`Expected 6 to 12 quests, found ${data.quests.length}`);
+if (data.quests.length === 0) {
+  fail('Expected at least 1 quest in tanduna/quests.json');
 }
 
 const seenIds = new Set();

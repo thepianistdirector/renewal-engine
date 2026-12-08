@@ -3,7 +3,7 @@
   "project": "renewal-engine",
   "name": "Renewal Engine",
   "repository": "https://github.com/thepianistdirector/renewal-engine",
-  "tanduna_url": "https://tanduna.com/projects/renewal-engine",
+  "tanduna_url": "https://tanduna.com",
   "license": "AGPL-3.0",
   "quests": [
     {
@@ -55,9 +55,9 @@
       "title": "Add JSON Schema and validation tests for recipe manifests",
       "objective": "Publish a formal JSON Schema for Renewal Engine Open Recipe Kit v1 manifests and add unit tests verifying that invalid or underspecified manifests fail with clear diagnostics.",
       "acceptance_criteria": [
-        "Add schemas/recipe-manifest.schema.json covering id, name, ecosystem, supported baseline/target semver ranges, pinned runtime constraints, transforms, and declared out-of-scope patterns.",
-        "Validate the bundled Express 4 -> 5 manifest against the schema in tests/recipe-schema.test.ts.",
-        "Add negative tests verifying missing version ranges, invalid semver bounds, or missing fault-sensitivity hooks are rejected with actionable error messages."
+        "Add schemas/recipe-manifest.schema.json covering id, name, ecosystem, supported baseline/target semver ranges, pinned runtime constraints, rules, preservedContracts, outOfScope, and faultChecks metadata.",
+        "Validate the bundled Express 4 -> 5 manifest in src/recipes/express-4-to-5-manifest.ts (delivered by T3) against the schema in tests/recipe-schema.test.ts.",
+        "Add negative tests verifying missing version ranges, invalid ecosystems, or empty faultChecks metadata are rejected with actionable error messages."
       ],
       "scope_paths": [
         "schemas/recipe-manifest.schema.json",
@@ -102,12 +102,12 @@
     {
       "id": "RE-Q05",
       "title": "Add Express 4 -> 5 wildcard route (*) transform with unsupported-pattern reporting",
-      "objective": "Extend the deterministic Express 4 -> 5 migration recipe to rewrite static wildcard route patterns (app.get('*', ...), router.all('/files/*', ...)) to Express 5 / path-to-regexp v8 named splat syntax (/*splat), while flagging dynamic or regex-based wildcard routes for human review.",
+      "objective": "Extend the deterministic Express 4 -> 5 migration recipe to rewrite root-inclusive string-literal catch-all wildcard routes (app.get('*', ...) -> app.get('/{*splat}', ...), router.all('/files/*', ...) -> router.all('/files/{*splat}', ...)) for Express 5 / path-to-regexp v8, while flagging handlers reading req.params[0] or using dynamic/RegExp route patterns for human review.",
       "acceptance_criteria": [
-        "Deterministically rewrites simple string-literal wildcard routes without altering unrelated route handlers or formatting.",
-        "Surfaces regex or variable-constructed route patterns as manual_review_required with file/line context.",
-        "Applying the recipe twice produces zero additional diff (strictly idempotent).",
-        "Unit tests cover literal wildcards, already-migrated /*splat routes, and unsupported dynamic expressions."
+        "Deterministically rewrites simple string-literal wildcard routes to root-inclusive /{*splat} syntax without altering unrelated route handlers or formatting.",
+        "Verifies both the root path (/) and a nested path match identically across Express 4 and Express 5.",
+        "Surfaces handlers that read req.params[0] (whose capture shape changes in Express 5) as well as RegExp or variable-constructed routes as manual_review_required with file/line context.",
+        "Applying the recipe twice produces zero additional diff (strictly idempotent)."
       ],
       "scope_paths": [
         "src/recipes/express-4-to-5.ts",
@@ -240,7 +240,7 @@
       "test_command": "pnpm run typecheck && pnpm test",
       "expected_deliverable": "A focused PR adding static Express route discovery, CLI wiring (renewal discover), and tests.",
       "difficulty": "intermediate",
-      "milestone": "W1",
+      "milestone": "W4",
       "depends_on": [
         "T4"
       ],

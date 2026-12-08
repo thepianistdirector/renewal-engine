@@ -7,7 +7,7 @@ Tens of millions of production repositories — critical open-source libraries, 
 They are not stuck because syntax is hard to rewrite. Codemods and coding agents can rewrite syntax in minutes. They are stuck because **nobody trusts an upgrade whose only proof is "it compiles and unit tests pass."** Every experienced team has watched a "green" upgrade silently break redirect status codes, query parsing, auth cookies, validation coercion, or async error handling in production. So teams freeze dependencies for years, pile up unpatched CVEs, lose velocity, and eventually gamble on a multi-month rewrite.
 
 **What Renewal Engine changes for the people who use it:**
-Major library and framework upgrades stop being multi-month, high-anxiety rewrites and become **routine, evidence-backed pull requests you can trust in an afternoon — running 100% locally on your own machine with zero code uploaded.**
+Major library and framework upgrades stop being multi-month, high-anxiety rewrites and become **routine, evidence-backed pull requests you can trust in an afternoon — running 100% locally by default on your own machine with zero code uploaded unless you explicitly opt in to a configured AI lane.**
 
 Point `renewal` at a real repository and it will:
 1. **Synthesize behavioral characterization nets** from real routes, schemas, public APIs, and recorded behavior — turning invisible runtime contracts into deterministic, replayable executable specs.
@@ -39,7 +39,7 @@ Aggressive goals demand honest engineering bottlenecks. To reach v1.0 in 12 mont
 Milestones advance on demonstrated observable outcomes, never unverified claims.
 
 ### M0 / Launch Prep — Contributor Readiness & Governance *(Active now)*
-- **What ships:** Project operating contract (`AGENTS.md`), live ledgers (`PROGRESS.md`, `BLOCKERS.md`), automated CI + cross-family `review-bound` verification, verified GNU AGPL-3.0 license detection, and 10 scoped contributor quests in `tanduna/quests.json` synced to GitHub issues (`#3`–`#13`).
+- **What ships:** Project operating contract (`AGENTS.md`), live ledgers (`PROGRESS.md`, `BLOCKERS.md`), automated CI + cross-family `review-bound` verification, verified GNU AGPL-3.0 license detection, and 10 scoped contributor quests in `tanduna/quests.json` synced to GitHub issues (`#3`–`#10`, `#12`–`#13`).
 - **What a contributor can do:** Fork or claim a `good first issue` quest on Tanduna or GitHub and land a verified PR with zero guesswork.
 
 ### Q1 (Months 1–3) — v0.1 -> v0.2: Behavioral Truth on JS/TS

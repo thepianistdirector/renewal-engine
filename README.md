@@ -1,10 +1,10 @@
 # Renewal Engine
 
-**Turn multi-month, high-anxiety framework upgrades into routine, evidence-backed pull requests you can trust in an afternoon.** Renewal Engine is an open-source (AGPL-3.0), local-first TypeScript/Node CLI, open migration recipe format, and adversarial differential execution harness that helps JS/TS and Python teams modernize aging libraries and frameworks without silently losing the behavior users rely on — keeping 100% of your code on your machine.
+**Turn multi-month, high-anxiety framework upgrades into routine, evidence-backed pull requests you can trust in an afternoon.** Renewal Engine is an open-source (AGPL-3.0), local-first TypeScript/Node CLI, open migration recipe format, and adversarial differential execution harness that helps JS/TS and Python teams modernize aging libraries and frameworks without silently losing the behavior users rely on — keeping 100% of your code on your machine by default.
 
 ![Renewal Engine: aspirational concept, not an implemented product](assets/vision-concept.png)
 
-> **Status (2026-12-08):** Active build toward **v0.1** (Q1 of our [12-month roadmap to v1.0](ROADMAP.md)). Governance, ambitious Q1–Q4 roadmap, validation invariants, and 10 scoped contributor quests are live; the v0.1 CLI and initial Express 4 -> Express 5 reference migration are currently under active development (tracked in [Issue #1](https://github.com/thepianistdirector/renewal-engine/issues/1) and [PROGRESS.md](PROGRESS.md)). The image above is a vision concept, not a screenshot (see [assets/README.md](assets/README.md)).
+> **Status (2026-12-08):** Launch-ready planning and governance baseline; no runtime code is merged on `main` yet (v0.1 TypeScript CLI scaffold is queued next as T3 in [Issue #1](https://github.com/thepianistdirector/renewal-engine/issues/1); see [PROGRESS.md](PROGRESS.md) and the [12-month roadmap to v1.0](ROADMAP.md)). The image above is a vision concept, not a screenshot (see [assets/README.md](assets/README.md)).
 
 ## Why Renewal Engine exists
 
@@ -37,7 +37,7 @@ pnpm test
 
 ## How to contribute
 
-You can contribute either through **[Tanduna](https://tanduna.com/projects/renewal-engine)** or directly via a **GitHub Pull Request**:
+You can contribute directly via a **GitHub Pull Request** today, or via **[Tanduna](https://tanduna.com)** once the public project listing goes live at launch:
 
 1. **Pick a scoped quest:** Browse [tanduna/quests.json](tanduna/quests.json) (10 well-scoped quests laddering directly into Q1–Q3 milestones) or open [GitHub `quest` issues](https://github.com/thepianistdirector/renewal-engine/issues?q=is%3Aissue+is%3Aopen+label%3Aquest). New here? Start with [`good first issue`](https://github.com/thepianistdirector/renewal-engine/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22).
 2. **Read the contract & validation invariants:** Check [CONTRIBUTING.md](CONTRIBUTING.md), [AGENTS.md](AGENTS.md), and the [validation skill](.agents/skills/renewal-engine-validation/SKILL.md).

@@ -29,15 +29,16 @@ Recording your app's behavior, rewriting your code, the side-by-side comparison 
 
 ## Try it
 
-You need Node.js 22 or later and `pnpm` (`corepack enable` provides it).
+You need Node.js 22 or later and `pnpm`. On Node.js 22–24, `corepack enable` provides `pnpm`; Node.js 25 and later no longer bundle Corepack, so install it first with `npm install -g corepack`.
 
 ```sh
-corepack enable
+corepack enable                          # Node.js 25+: npm install -g corepack first
 pnpm install --frozen-lockfile
 pnpm run typecheck
 pnpm test                                # builds dist/ then runs Vitest
 pnpm run cli -- list-recipes             # lists built-in recipes
-pnpm run cli -- inspect express-4-to-5   # shows pins, preserved behaviors and planted-mistake checks
+pnpm run cli -- inspect express-4-to-5   # shows pins and counts of preserved behaviors and planted-mistake checks
+pnpm run cli -- inspect express-4-to-5 --json   # prints the full recipe, including each preserved behavior
 node scripts/validate-quests.mjs         # validates tanduna/quests.json
 ```
 

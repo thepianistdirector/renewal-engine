@@ -805,8 +805,9 @@
       "size": "M",
       "objective": "A good verdict separates the changes you expected from the ones you did not. This classifier turns two replays into a clear list: identical, expected, regression or not measured.",
       "acceptance_criteria": [
+        "The classifier takes an expected-change list of {caseId, field} as an input parameter.",
         "Identical apps give zero regressions.",
-        "An undeclared change is a regression naming the case and field; a declared one is an expected change.",
+        "The same difference is a regression naming the case and field when it is not in the list, and an expected change when it is added to the list.",
         "pnpm run typecheck and pnpm test pass."
       ],
       "scope_paths": [
@@ -1156,6 +1157,7 @@
       "objective": "Teams with private or untrusted code want the old and new apps sealed off from the network and the rest of the disk. This adds an opt-in container mode while keeping plain processes as the default.",
       "acceptance_criteria": [
         "Unit tests cover command construction, timeout cleanup and the missing-runtime error without Docker.",
+        "A command-construction test shows both app containers and the replay container join one network created with `--internal`, the app is mounted read-only, and no container gets a default outbound network.",
         "Default (process) behavior is unchanged.",
         "pnpm run typecheck and pnpm test pass."
       ],

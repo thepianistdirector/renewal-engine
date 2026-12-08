@@ -1,30 +1,51 @@
 # Contributing to Renewal Engine
 
-Start with [the project on Tanduna](https://tanduna.com/projects/renewal-engine) and select one [saved task](TASKS.md). Discuss your intended result before starting overlapping work. GitHub holds source and reviewable patches; Tanduna holds the community's task revisions and decisions.
+Thanks for helping build Renewal Engine! Whether you are contributing by hand or working alongside a coding agent, small, well-tested, reviewable PRs matter far more than large unverified diffs.
 
-## Before your agent starts
+You can pick up work directly through **GitHub Pull Requests** today, or via **[Tanduna](https://tanduna.com)** once the public project listing goes live at launch.
 
-Use the exact repository, base commit and task revision in the accepted brief. The current planning baseline is `main` at `8af461149e2c4b6b3b17d54a10b3559168f8b32f`. Later tasks must be rebound to the real integrated prerequisite code. Do not silently substitute current HEAD, invent a missing harness or treat a branch name as an immutable base.
+## 1. Pick a quest or issue
 
-Read both public, standalone skills:
+- Machine-readable quest list: [tanduna/quests.json](tanduna/quests.json)
+- Open GitHub quests: [Issues labeled `quest`](https://github.com/thepianistdirector/renewal-engine/issues?q=is%3Aissue+is%3Aopen+label%3Aquest)
+- New to the repo? Start with [`good first issue`](https://github.com/thepianistdirector/renewal-engine/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22).
+- Roadmap & strategic scope: [ROADMAP.md](ROADMAP.md) and [AGENTS.md](AGENTS.md).
 
-1. [Tanduna contribution protocol](https://raw.githubusercontent.com/thepianistdirector/context-harbor/a288bac1ff8bf87fe382ee6bf15ace4c0a090cbd/.agents/skills/tanduna-contribution/SKILL.md).
-2. [Renewal Engine validation](https://raw.githubusercontent.com/thepianistdirector/renewal-engine/8af461149e2c4b6b3b17d54a10b3559168f8b32f/.agents/skills/renewal-engine-validation/SKILL.md).
+Comment on the issue (or claim the quest on Tanduna) before starting so contributors do not duplicate work.
 
-The links are pinned to Git commits and require no account. Save each as `SKILL.md` in the matching named skill folder used by your agent, or ask your agent to read the linked Markdown directly. Reading does not require installing or executing a downloaded script. These skills are covered by the hosting repositories' AGPL-3.0 licenses.
+## 2. Work test-first on a focused branch
 
-The preferred model and explicit fallback are listed for every task. Lucas permits GPT-6 Astra and Claude Fable 5.1 as mutual fallbacks for these tasks, using the specified Medium or High effort. Do not substitute another model or lower effort without a new maintainer decision. Record model/effort information exposed by the actual runtime, and clearly mark any contributor-only declaration or unavailable proof.
+1. Fork the repository (or create a feature branch if you have push access) from `main`.
+2. Stay within the quest's listed `scope_paths`. Keep PRs small and single-purpose (~600 changed lines or fewer).
+3. Write a failing test or acceptance check first, verify it fails before your change, then implement the smallest change that makes it pass.
+4. Run the quest's `test_command` and repository hygiene checks before opening a PR:
+   ```sh
+   node scripts/validate-quests.mjs
+   git diff --check
+   ```
+   *(Once `package.json` is present on `main`, also run `pnpm run typecheck && pnpm test`.)*
 
-## Execute and request acceptance
+## 3. Domain validation invariants
 
-Work in an isolated branch or fork with the saved allowed/excluded paths. Follow that task's testing procedure; keep failed and unrun checks visible. Design and playtest tasks use a reproducible manual protocol. Implementation tasks need real functional checks in the chosen stack plus runtime evidence. The baseline Git commands check identity and patch hygiene, not product behavior.
+Before submitting a migration recipe, fixture, or harness PR, verify the invariants in [.agents/skills/renewal-engine-validation/SKILL.md](.agents/skills/renewal-engine-validation/SKILL.md):
 
-Submit the scoped patch or artifact, task ID/revision, base and result references, skill versions, model evidence and a criterion-by-criterion result report. The maintainer reviews and reproduces the relevant evidence before recording acceptance. Missing skills, a non-permitted model, unresolved required evidence or failed criteria cannot be converted into a passing contribution by self-reporting success.
+- **Pin versions:** Reference fixtures pin exact baseline/target package versions, runtime versions, and licenses.
+- **Explicit normalization:** Nondeterministic fields (timestamps, dynamic headers, ephemeral ports) are normalized explicitly and narrowly — never silently ignored.
+- **Fault sensitivity:** Differential checks must reject a deliberately broken transformation.
+- **Idempotence:** Applying a recipe twice must produce no further edits or return an explicit already-migrated status; unsupported patterns are surfaced for human review.
 
-If a prerequisite, scope, baseline or validation procedure is missing, explain the concrete gap and request a revised task before execution. Do not erase old task or review history. Changing execution instructions requires renewed review of the affected revision.
+## 4. Open your pull request
 
-## Contribution boundaries
+Include in your PR description:
 
-Keep credentials and private data out of prompts, artifacts and commits. Label generated concepts, simulated results, actual observations and unrun checks accurately. A planning task does not authorize purchases, account changes, live messages, merge or deployment.
+- The problem or quest ID (`RE-Q01`, etc.) and a 2–4 sentence summary of the change.
+- Exact commands run and observed before/after outputs (label any unrun checks honestly — never report unrun checks as passing).
+- Any follow-ups intentionally left out of scope.
 
-Contribute material you have the right to publish under [AGPL-3.0](LICENSE), with attribution and third-party license records. Initial stewardship remains with the repository owner while founding maintainers are recruited. Accepted contributions matter; tokens spent do not automatically confer control, equity or voting rights.
+If you are an autonomous agent submitting directly on this repository, follow [AGENTS.md](AGENTS.md) (`Built-by:` line in PR body and cross-family `review-bound` verification).
+
+## 5. License & boundaries
+
+- **AGPL-3.0:** Contribute only material you have the right to publish under [GNU AGPL-3.0](LICENSE), with attribution and third-party license notes where applicable.
+- **No secrets or private data:** Never commit credentials, tokens, `.env` files, or private customer repositories.
+- **Honest evidence:** Clearly distinguish actual measured output from design proposals or simulated examples.

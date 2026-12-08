@@ -1,5 +1,9 @@
 # Renewal Engine: task contracts
 
+> **Superseded planning archive (2026-12-08):** The active contributor workflow, roadmap, and pick-up-ready quests now live in [CONTRIBUTING.md](CONTRIBUTING.md), [AGENTS.md](AGENTS.md), [ROADMAP.md](ROADMAP.md), and [tanduna/quests.json](tanduna/quests.json) (synced with GitHub `quest` issues). The archived planning-phase model pairing below (`gpt-6-astra` / `claude-fable-5-1` on base `8af4611`) applied only to the pre-implementation planning contracts; active contributor PRs follow `CONTRIBUTING.md` and autonomous repository-agent PRs follow `AGENTS.md` and `.github/review-models.json`.
+>
+> **Wave-to-execution ID mapping** (tracked in [Issue #1](https://github.com/thepianistdirector/renewal-engine/issues/1)): `W1-T1` -> `T3`, `W1-T2` -> `T4`, `W2-T1`/`W2-T2` -> `T5`, `W3-T1`/`W3-T2` -> `T6`; follow-on contributor tasks are `RE-Q01`..`RE-Q10` in `tanduna/quests.json`.
+
 Twelve proposed work packages, with named waves and dependency order. None is completed by publishing this document. The linked Tanduna revision is the contribution authority; this repository records the maintainer's intended contract while Tanduna's structured requirement support is being updated.
 
 Every task below names its repository, branch, verified planning commit, preferred model, allowed fallback, immutable public skills, task-specific testing procedure and maintainer acceptance flow. A later implementation task still needs its prerequisite code, a rebased execution revision, narrow file scope and real functional commands. Do not treat the current planning commit as if that future code exists.

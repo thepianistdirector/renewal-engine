@@ -16,7 +16,7 @@ export const express4To5Manifest: RecipeManifest = {
     'GET /health returns 200 JSON with status "ok" and normalized ISO timestamp',
     'GET /legacy-redirect returns HTTP 301 with Location: /v2/items',
     'GET /items/:id returns 200 JSON payload for existing items and 404 text for missing items',
-    'DELETE /items/:id returns 200 JSON confirming deletion of the requested id',
+    'DELETE /items/:id returns 200 JSON confirming deletion for existing items and 404 text for missing items',
     'GET /manual serves the static manual.txt payload with 200 status and matching body',
     'Unknown routes return HTTP 404 without leaking stack traces',
   ],

@@ -9,7 +9,7 @@ This document defines the pinned v0.1 reference migration for Renewal Engine (`e
 | Ecosystem | JavaScript / TypeScript (`node >=22.0.0`) |
 | Baseline dependency | `express@4.21.2` (aliased as `express4` in `package.json`, MIT license) |
 | Target dependency | `express@5.1.0` (aliased as `express5` in `package.json`, MIT license) |
-| Fixture source | `fixtures/express-4-to-5/app.mjs`, `server.mjs`, `manual.txt` |
+| Fixture source | `fixtures/express-4-to-5/app.mjs`, `server.mjs`, `manual.txt` (pinned Git tree: `88146b9e4490fd7a979de728c9869bfd1f3bd0a8`) |
 | Fixture license | GNU AGPL-3.0-only (repository license) |
 | External network required | None (`127.0.0.1:0` ephemeral loopback only) |
 

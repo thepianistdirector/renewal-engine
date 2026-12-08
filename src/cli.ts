@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import fs from 'node:fs';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 import { BUILTIN_RECIPES, getRecipeById } from './recipes/express-4-to-5-manifest.js';
@@ -83,10 +84,19 @@ export function runCli(argv: ReadonlyArray<string>): CliResult {
   };
 }
 
-const isDirectRun =
-  process.argv[1] !== undefined && fileURLToPath(import.meta.url) === process.argv[1];
+export function isDirectExecution(
+  argv1: string | undefined,
+  moduleUrl: string,
+): boolean {
+  if (!argv1) return false;
+  try {
+    return fs.realpathSync(argv1) === fs.realpathSync(fileURLToPath(moduleUrl));
+  } catch {
+    return false;
+  }
+}
 
-if (isDirectRun) {
+if (isDirectExecution(process.argv[1], import.meta.url)) {
   const result = runCli(process.argv.slice(2));
   if (result.stdout) process.stdout.write(result.stdout);
   if (result.stderr) process.stderr.write(result.stderr);

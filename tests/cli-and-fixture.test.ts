@@ -1,6 +1,10 @@
-import { describe, expect, it } from 'vitest';
+import { execFileSync } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import type { AddressInfo } from 'node:net';
 import type { Server } from 'node:http';
+import { describe, expect, it } from 'vitest';
 import { runCli } from '../src/cli.js';
 import { express4To5Manifest } from '../src/recipes/express-4-to-5-manifest.js';
 import { validateRecipeManifest } from '../src/schema/recipe.js';
@@ -64,15 +68,36 @@ describe('renewal CLI', () => {
     expect(result.exitCode).toBe(1);
     expect(result.stderr).toContain('Unknown recipe');
   });
+
+  it('executes built dist/cli.js cleanly when invoked via a symlink (npm/npx bin path)', () => {
+    const distCli = path.resolve(process.cwd(), 'dist/cli.js');
+    expect(fs.existsSync(distCli)).toBe(true);
+
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'renewal-bin-symlink-'));
+    try {
+      const symlinkPath = path.join(tmpDir, 'renewal');
+      fs.symlinkSync(distCli, symlinkPath);
+      const output = execFileSync(process.execPath, [symlinkPath, '--help'], {
+        encoding: 'utf8',
+      });
+      expect(output).toContain('Renewal Engine CLI');
+      expect(output).toContain('renewal inspect <id>');
+    } finally {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+  });
 });
 
 describe('Express 4 -> 5 reference fixture (real Express runtimes)', () => {
-  it('serves all baseline contracts on pinned Express 4.21.2', async () => {
-    // @ts-expect-error fixture is plain ESM JS
+  it('serves all 8 documented baseline contracts on pinned Express 4.21.2', async () => {
     const { createApp } = await import('../fixtures/express-4-to-5/app.mjs');
     const express4Mod = await import('express4');
     const app = createApp(express4Mod.default);
     const { server, baseUrl } = await startServer(app);
+    const expectedManual = fs.readFileSync(
+      path.resolve(process.cwd(), 'fixtures/express-4-to-5/manual.txt'),
+      'utf8',
+    );
 
     try {
       const health = await fetch(`${baseUrl}/health`);
@@ -89,7 +114,7 @@ describe('Express 4 -> 5 reference fixture (real Express runtimes)', () => {
       expect(item.status).toBe(200);
       expect(await item.json()).toEqual({ id: '42', name: 'Widget Alpha', active: true });
 
-      const missing = await fetch(`${baseUrl}/items/nope`);
+      const missing = await fetch(`${baseUrl}/items/missing`);
       expect(missing.status).toBe(404);
       expect(await missing.text()).toBe('item not found');
 
@@ -97,16 +122,23 @@ describe('Express 4 -> 5 reference fixture (real Express runtimes)', () => {
       expect(del.status).toBe(200);
       expect(await del.json()).toEqual({ deleted: '42' });
 
+      const delMissing = await fetch(`${baseUrl}/items/missing`, { method: 'DELETE' });
+      expect(delMissing.status).toBe(404);
+      expect(await delMissing.text()).toBe('item not found');
+
       const manual = await fetch(`${baseUrl}/manual`);
       expect(manual.status).toBe(200);
-      expect(await manual.text()).toContain('Renewal Engine Reference Fixture Manual');
+      expect(await manual.text()).toBe(expectedManual);
+
+      const unknown = await fetch(`${baseUrl}/does-not-exist`);
+      expect(unknown.status).toBe(404);
+      expect(await unknown.text()).toBe('not found');
     } finally {
       await stopServer(server);
     }
   });
 
   it('fails to initialize unmigrated Express 4 fixture on pinned Express 5.1.0', async () => {
-    // @ts-expect-error fixture is plain ESM JS
     const { createApp } = await import('../fixtures/express-4-to-5/app.mjs');
     const express5Mod = await import('express5');
     expect(() => createApp(express5Mod.default)).toThrow(/app\.del is not a function/);

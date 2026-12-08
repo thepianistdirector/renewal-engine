@@ -61,6 +61,36 @@ describe('Recipe manifest schema validation', () => {
     expect(res.errors.some((e) => e.includes(field) && e.includes('exact'))).toBe(true);
   });
 
+  it('applies SemVer 2.0.0 prerelease rules to js-ts pins', () => {
+    for (const ok of ['1.2.3-01a', '1.2.3-rc.1+build.5', '0.0.0-alpha.0']) {
+      expect(validateRecipeManifest({ ...express4To5Manifest, pinnedTargetVersion: ok }).valid).toBe(true);
+    }
+    const leadingZero = validateRecipeManifest({ ...express4To5Manifest, pinnedTargetVersion: '1.2.3-01' });
+    expect(leadingZero.valid).toBe(false);
+    expect(leadingZero.errors.some((e) => e.includes('pinnedTargetVersion'))).toBe(true);
+  });
+
+  it('accepts PEP 440 implicit and explicit post-release spellings for python', () => {
+    for (const ok of ['1.0-1', '1.0.post1', '2.0.0rc1', '1.0.dev3']) {
+      const res = validateRecipeManifest({
+        ...express4To5Manifest,
+        ecosystem: 'python',
+        pinnedBaselineVersion: '1.10.13',
+        pinnedTargetVersion: ok,
+      });
+      expect(res.errors).toEqual([]);
+    }
+    for (const bad of ['2.*', '>=2.0', '1.0+local']) {
+      const res = validateRecipeManifest({
+        ...express4To5Manifest,
+        ecosystem: 'python',
+        pinnedBaselineVersion: '1.10.13',
+        pinnedTargetVersion: bad,
+      });
+      expect(res.valid).toBe(false);
+    }
+  });
+
   it('accepts exact PEP 440 pins for python and rejects specifiers', () => {
     const python = {
       ...express4To5Manifest,

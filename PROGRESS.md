@@ -4,7 +4,7 @@ Last updated: 2026-12-08
 
 ## Current stage
 
-Foundation merged (CLI scaffold, recipe manifest contract, pinned Express 4.21.2 -> 5.1.0 reference app). The next three months are planned as six waves of quests ([ROADMAP.md](ROADMAP.md), [tanduna/quests.json](tanduna/quests.json)), each a GitHub `quest` issue and a Tanduna task. v0.1 is planned for wave 5 (Feb 2–15, 2027). The quarter's 51 new quests are published as one Tanduna plan (poll `prp_1e37adf24f3598a3f5aec16a1dbabded`); the target six-wave grouping, including the already-published RE-Q02 and RE-Q03, is in [tanduna/quarter-plan.json](tanduna/quarter-plan.json). Project images for Tanduna live in [docs/assets/tanduna/](docs/assets/tanduna/images.json).
+Foundation merged (CLI scaffold, recipe manifest contract, pinned Express 4.21.2 -> 5.1.0 reference app). The next three months are planned as six waves of quests ([ROADMAP.md](ROADMAP.md), [tanduna/quests.json](tanduna/quests.json)), each a GitHub `quest` issue and a Tanduna task. v0.1 is planned for wave 5 (Feb 2–15, 2027). The quarter's 51 new quests are published on Tanduna as one plan with these six waves (poll `prp_1e37adf24f3598a3f5aec16a1dbabded`, review passed, approved 2026-12-08); the target six-wave grouping, including the already-published RE-Q02 and RE-Q03, is in [tanduna/quarter-plan.json](tanduna/quarter-plan.json). Project images for Tanduna live in [docs/assets/tanduna/](docs/assets/tanduna/images.json).
 
 ## Waves
 

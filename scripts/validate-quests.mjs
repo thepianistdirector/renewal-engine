@@ -47,8 +47,8 @@ if (!Array.isArray(data.quests)) {
   process.exit(1);
 }
 
-if (data.quests.length === 0) {
-  fail('Expected at least 1 quest in tanduna/quests.json');
+if (data.quests.length < 6) {
+  fail(`Expected at least 6 quests in tanduna/quests.json, found ${data.quests.length}`);
 }
 
 const seenIds = new Set();

@@ -1,0 +1,133 @@
+{
+  "schemaVersion": 1,
+  "recipeId": "express-4-to-5",
+  "capturedFrom": "express@4.21.2",
+  "cases": [
+    {
+      "id": "health-ok",
+      "description": "GET /health returns 200 JSON with status ok and a valid ISO-8601 timestamp",
+      "method": "GET",
+      "path": "/health",
+      "expected": {
+        "status": 200,
+        "headers": {
+          "content-type": "application/json; charset=utf-8"
+        },
+        "bodyType": "json",
+        "body": {
+          "status": "ok",
+          "timestamp": "<ISO_TIMESTAMP>"
+        }
+      },
+      "normalizers": [
+        {
+          "kind": "json_field_iso_timestamp",
+          "field": "timestamp"
+        }
+      ]
+    },
+    {
+      "id": "legacy-redirect-301",
+      "description": "GET /legacy-redirect returns permanent 301 redirect to /v2/items",
+      "method": "GET",
+      "path": "/legacy-redirect",
+      "expected": {
+        "status": 301,
+        "headers": {
+          "location": "/v2/items"
+        },
+        "bodyType": "text",
+        "body": "Moved Permanently. Redirecting to /v2/items"
+      }
+    },
+    {
+      "id": "get-item-42",
+      "description": "GET /items/42 returns 200 JSON payload for existing item",
+      "method": "GET",
+      "path": "/items/42",
+      "expected": {
+        "status": 200,
+        "headers": {
+          "content-type": "application/json; charset=utf-8"
+        },
+        "bodyType": "json",
+        "body": {
+          "id": "42",
+          "name": "Widget Alpha",
+          "active": true
+        }
+      }
+    },
+    {
+      "id": "get-item-missing",
+      "description": "GET /items/missing returns 404 plain text message",
+      "method": "GET",
+      "path": "/items/missing",
+      "expected": {
+        "status": 404,
+        "bodyType": "text",
+        "body": "item not found"
+      }
+    },
+    {
+      "id": "delete-item-42",
+      "description": "DELETE /items/42 returns 200 JSON confirming deletion",
+      "method": "DELETE",
+      "path": "/items/42",
+      "expected": {
+        "status": 200,
+        "headers": {
+          "content-type": "application/json; charset=utf-8"
+        },
+        "bodyType": "json",
+        "body": {
+          "deleted": "42"
+        }
+      }
+    },
+    {
+      "id": "delete-item-missing",
+      "description": "DELETE /items/missing returns 404 plain text message",
+      "method": "DELETE",
+      "path": "/items/missing",
+      "expected": {
+        "status": 404,
+        "bodyType": "text",
+        "body": "item not found"
+      }
+    },
+    {
+      "id": "get-manual",
+      "description": "GET /manual serves static manual.txt with explicit ETag and Last-Modified normalization",
+      "method": "GET",
+      "path": "/manual",
+      "expected": {
+        "status": 200,
+        "headers": {
+          "etag": "<ETAG>"
+        },
+        "bodyType": "text",
+        "body": "Renewal Engine Reference Fixture Manual (Express 4 -> 5)\nLine 2: Static payload verified by characterization tests.\n"
+      },
+      "normalizers": [
+        {
+          "kind": "header_pattern",
+          "header": "etag",
+          "pattern": "^(?:W/)?\"[^\"]+\"$",
+          "placeholder": "<ETAG>"
+        }
+      ]
+    },
+    {
+      "id": "unknown-route-404",
+      "description": "GET /does-not-exist hits fallback 404 handler",
+      "method": "GET",
+      "path": "/does-not-exist",
+      "expected": {
+        "status": 404,
+        "bodyType": "text",
+        "body": "not found"
+      }
+    }
+  ]
+}

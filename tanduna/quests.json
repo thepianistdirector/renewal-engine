@@ -650,7 +650,13 @@
       "difficulty": "intermediate",
       "milestone": "W3",
       "depends_on": [
-        "RE-Q23"
+        "RE-Q23",
+        "RE-Q24",
+        "RE-Q25",
+        "RE-Q26",
+        "RE-Q27",
+        "RE-Q04",
+        "RE-Q05"
       ],
       "good_first_issue": false,
       "github_issue": "https://github.com/thepianistdirector/renewal-engine/issues/33"
@@ -690,7 +696,7 @@
       "size": "S",
       "objective": "Reviewers trust automated changes only when they are small and safe to run twice. This test suite checks both properties for every rule on real and tricky snippets.",
       "acceptance_criteria": [
-        "Every rule is covered by at least two snippets.",
+        "Each of the six registered rules is covered by at least two snippets.",
         "Idempotence and untouched-line checks pass for every snippet.",
         "pnpm run typecheck and pnpm test pass."
       ],
@@ -703,10 +709,8 @@
       "difficulty": "intermediate",
       "milestone": "W4",
       "depends_on": [
-        "RE-Q24",
-        "RE-Q25",
-        "RE-Q26",
-        "RE-Q27"
+        "RE-Q28",
+        "RE-Q29"
       ],
       "good_first_issue": false,
       "github_issue": "https://github.com/thepianistdirector/renewal-engine/issues/35"
@@ -733,7 +737,8 @@
       "difficulty": "starter",
       "milestone": "W4",
       "depends_on": [
-        "RE-Q28"
+        "RE-Q28",
+        "RE-Q29"
       ],
       "good_first_issue": true,
       "github_issue": "https://github.com/thepianistdirector/renewal-engine/issues/36"
@@ -746,7 +751,7 @@
       "objective": "The first end-to-end proof is that the tool can take the Express 4 reference app and produce one that runs on Express 5. This test makes that proof automatic.",
       "acceptance_criteria": [
         "The migrated app boots on Express 5.1.0.",
-        "All non-intentional cases pass.",
+        "All cases outside the test's allowlist pass, and the allowlist names each case and its reason.",
         "pnpm run typecheck and pnpm test pass."
       ],
       "scope_paths": [
@@ -758,7 +763,12 @@
       "milestone": "W4",
       "depends_on": [
         "RE-Q29",
-        "RE-Q14"
+        "RE-Q14",
+        "RE-Q24",
+        "RE-Q25",
+        "RE-Q26",
+        "RE-Q27",
+        "RE-Q05"
       ],
       "good_first_issue": false,
       "github_issue": "https://github.com/thepianistdirector/renewal-engine/issues/37"
@@ -835,7 +845,10 @@
       "difficulty": "intermediate",
       "milestone": "W5",
       "depends_on": [
-        "RE-Q34"
+        "RE-Q34",
+        "RE-Q01",
+        "RE-Q18",
+        "RE-Q19"
       ],
       "good_first_issue": false,
       "github_issue": "https://github.com/thepianistdirector/renewal-engine/issues/40"
@@ -964,7 +977,7 @@
         "CHANGELOG.md",
         "package.json"
       ],
-      "test_command": "pnpm install --frozen-lockfile && pnpm run typecheck && pnpm test",
+      "test_command": "git diff --check && pnpm install --frozen-lockfile && pnpm run typecheck && pnpm test",
       "expected_deliverable": "One focused pull request: publish the v0.1 walkthrough and release notes.",
       "difficulty": "starter",
       "milestone": "W5",
@@ -1086,7 +1099,9 @@
       ],
       "scope_paths": [
         "src/recipes/zod-v3-to-v4/",
-        "tests/recipe-zod-v3-to-v4.test.ts"
+        "tests/recipe-zod-v3-to-v4.test.ts",
+        "src/recipes/index.ts",
+        "src/engine/runner.ts"
       ],
       "test_command": "pnpm install --frozen-lockfile && pnpm run typecheck && pnpm test",
       "expected_deliverable": "One focused pull request: write the Zod 3 to 4 recipe rules.",
@@ -1115,14 +1130,20 @@
         "src/engine/mutators/",
         "src/engine/fault-check.ts",
         "src/engine/report-markdown.ts",
-        "tests/truth-score.test.ts"
+        "tests/truth-score.test.ts",
+        "src/commands/verify.ts"
       ],
       "test_command": "pnpm install --frozen-lockfile && pnpm run typecheck && pnpm test",
       "expected_deliverable": "One focused pull request: plant five realistic faults and report a Truth Score.",
       "difficulty": "intermediate",
       "milestone": "W6",
       "depends_on": [
-        "RE-Q36"
+        "RE-Q36",
+        "RE-Q37",
+        "RE-Q06",
+        "RE-Q01",
+        "RE-Q18",
+        "RE-Q19"
       ],
       "good_first_issue": false,
       "github_issue": "https://github.com/thepianistdirector/renewal-engine/issues/12"
@@ -1142,14 +1163,16 @@
         "src/engine/isolation/",
         "src/engine/runner.ts",
         "src/cli.ts",
-        "tests/isolation-container.test.ts"
+        "tests/isolation-container.test.ts",
+        "src/commands/verify.ts"
       ],
       "test_command": "pnpm install --frozen-lockfile && pnpm run typecheck && pnpm test",
       "expected_deliverable": "One focused pull request: run comparisons inside containers on request.",
       "difficulty": "advanced",
       "milestone": "W6",
       "depends_on": [
-        "RE-Q33"
+        "RE-Q33",
+        "RE-Q37"
       ],
       "good_first_issue": false,
       "github_issue": "https://github.com/thepianistdirector/renewal-engine/issues/10"

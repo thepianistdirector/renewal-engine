@@ -47,6 +47,32 @@ describe('Recipe manifest schema validation', () => {
     expect(res.errors.some((e) => e.includes('pinnedBaselineVersion'))).toBe(true);
     expect(res.errors.some((e) => e.includes('faultChecks'))).toBe(true);
   });
+
+  it.each([
+    ['pinnedBaselineVersion', 'latest'],
+    ['pinnedTargetVersion', '^5.1.0'],
+    ['pinnedTargetVersion', '~5.1.0'],
+    ['pinnedBaselineVersion', '4.x'],
+    ['pinnedTargetVersion', '>=5.0.0'],
+    ['pinnedBaselineVersion', '4.21'],
+  ])('rejects floating %s value %s', (field, value) => {
+    const res = validateRecipeManifest({ ...express4To5Manifest, [field]: value });
+    expect(res.valid).toBe(false);
+    expect(res.errors.some((e) => e.includes(field) && e.includes('exact'))).toBe(true);
+  });
+
+  it('accepts exact PEP 440 pins for python and rejects specifiers', () => {
+    const python = {
+      ...express4To5Manifest,
+      ecosystem: 'python',
+      pinnedBaselineVersion: '1.10.13',
+      pinnedTargetVersion: '2.5.0rc1',
+    };
+    expect(validateRecipeManifest(python).valid).toBe(true);
+    const floating = validateRecipeManifest({ ...python, pinnedTargetVersion: '~=2.5' });
+    expect(floating.valid).toBe(false);
+    expect(floating.errors.some((e) => e.includes('pinnedTargetVersion'))).toBe(true);
+  });
 });
 
 describe('renewal CLI', () => {
@@ -102,9 +128,11 @@ describe('Express 4 -> 5 reference fixture (real Express runtimes)', () => {
     try {
       const health = await fetch(`${baseUrl}/health`);
       expect(health.status).toBe(200);
+      expect(health.headers.get('content-type')).toBe('application/json; charset=utf-8');
       const healthJson = (await health.json()) as { status: string; timestamp: string };
       expect(healthJson.status).toBe('ok');
-      expect(Number.isNaN(Date.parse(healthJson.timestamp))).toBe(false);
+      expect(healthJson.timestamp).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/);
+      expect(new Date(healthJson.timestamp).toISOString()).toBe(healthJson.timestamp);
 
       const redir = await fetch(`${baseUrl}/legacy-redirect`, { redirect: 'manual' });
       expect(redir.status).toBe(301);
@@ -112,6 +140,7 @@ describe('Express 4 -> 5 reference fixture (real Express runtimes)', () => {
 
       const item = await fetch(`${baseUrl}/items/42`);
       expect(item.status).toBe(200);
+      expect(item.headers.get('content-type')).toBe('application/json; charset=utf-8');
       expect(await item.json()).toEqual({ id: '42', name: 'Widget Alpha', active: true });
 
       const missing = await fetch(`${baseUrl}/items/missing`);
@@ -120,6 +149,7 @@ describe('Express 4 -> 5 reference fixture (real Express runtimes)', () => {
 
       const del = await fetch(`${baseUrl}/items/42`, { method: 'DELETE' });
       expect(del.status).toBe(200);
+      expect(del.headers.get('content-type')).toBe('application/json; charset=utf-8');
       expect(await del.json()).toEqual({ deleted: '42' });
 
       const delMissing = await fetch(`${baseUrl}/items/missing`, { method: 'DELETE' });

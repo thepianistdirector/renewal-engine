@@ -51,12 +51,12 @@ The full plan, including the 3-year and 5-year view, is in [ROADMAP.md](ROADMAP.
 | Wave | Dates | True once it is done |
 |---|---|---|
 | Start now | open | Two specs that need nothing else first: the Pydantic v1 to v2 migration and a formal schema for recipe files. |
-| 1. Record what the app does today | Dec 9 – Dec 22 | Anyone can record how the Express 4 example app behaves as a replayable file and check a live app against it. |
-| 2. Catch the edge cases that break real apps | Dec 23 – Jan 5 | Recordings cover query parsing, cookies and async errors, flaky recordings are detected, and a starter recording can be drafted from an app's routes. |
-| 3. Find every line that must change | Jan 6 – Jan 19 | `renewal plan` lists every Express 4 call that must change and every risky pattern a person must review, without touching any file. |
-| 4. Apply the change safely | Jan 20 – Feb 2 | `renewal apply` rewrites an Express 4 app narrowly and repeatably, and the migrated example app boots on Express 5. |
-| 5. Prove behavior survived (v0.1) | Feb 3 – Feb 16 | `renewal verify` runs old and new side by side, flags every changed behavior, proves it catches a planted mistake, and writes a review and rollback report. |
-| 6. Recipes anyone can write | Feb 17 – Mar 2 | An outside contributor can write and check a new recipe with a guide and one command, the Zod 3 to 4 recipe exists, and every report carries a score for planted mistakes caught. |
+| 1. Record what the app does today | Dec 8 – Dec 21 | Anyone can record how the Express 4 example app behaves as a replayable file and check a live app against it. |
+| 2. Catch the edge cases that break real apps | Dec 22 – Jan 4 | Recordings cover query parsing, cookies, async errors, redirects, optional route parameters and form bodies; flaky recordings are detected, and a starter recording can be drafted from an app's routes. |
+| 3. Find every line that must change | Jan 5 – Jan 18 | `renewal plan` lists every Express 4 call that must change and every risky pattern a person must review, without touching any file. |
+| 4. Apply the change safely | Jan 19 – Feb 1 | `renewal apply` rewrites an Express 4 app narrowly and repeatably, covers the remaining Express 5 breaking changes, and the migrated example app boots on Express 5. |
+| 5. Prove behavior survived (v0.1) | Feb 2 – Feb 15 | `renewal verify` runs old and new side by side, flags every changed behavior, proves it catches a planted mistake, and writes a review and rollback report. |
+| 6. Recipes anyone can write | Feb 16 – Mar 1 | An outside contributor can write and check a new recipe with a guide and one command, the Zod 3 to 4 recipe exists, every report carries a Truth Score, and the first pilot projects are lined up. |
 
 **Next 12 months:** v0.1 for Express in February; Zod, ESLint, containers and the first Python recipe (Pydantic) by May; 15 recipes, a planted-mistake score on every report and 25 volunteer open-source pilots by August; v1.0 with more than 25 continuously tested recipes, `renewal audit` and chained upgrades by November.
 

@@ -1,0 +1,473 @@
+{
+  "schemaVersion": 1,
+  "project": "renewal-engine",
+  "quarter": "2026-12-08 to 2027-03-01",
+  "note": "Re-planned on 2026-12-09 after a quality review: 23 substantial quests replace 51 small ones, so no piece of work is counted twice. The 23 quests are published on Tanduna as one plan (publication tpub_d0bffb9bd8431d84a61eef973b0f9cf8, poll prp_36b8874143fb62dfc5b7b207e3ff2b68, self-review passed, approved). The 51 replaced quests are closed on Tanduna as superseded by that plan (listed under 'superseded'). RE-Q02 stays in its earlier plan ('Wave 1: start now', poll prp_525ffc20d45ea3aba89dd95d797f6b05) and RE-Q44 in the first quarter plan (poll prp_1e37adf24f3598a3f5aec16a1dbabded); both are open and shown here in the wave they belong to. 25 quests are open in total.",
+  "publication": {
+    "id": "tpub_d0bffb9bd8431d84a61eef973b0f9cf8",
+    "poll": "prp_36b8874143fb62dfc5b7b207e3ff2b68"
+  },
+  "waves": [
+    {
+      "id": "W1",
+      "name": "Wave 1: Record what the app does today",
+      "start": "2026-12-08",
+      "end": "2026-12-21",
+      "outcome": "Anyone can record how the Express 4 reference app behaves as a replayable file and check a live app against it.",
+      "quests": [
+        {
+          "id": "RE-Q54",
+          "taskId": "tsk_6ce6f0202f2823ed140a3a4417e3e778",
+          "published": true,
+          "publishedPlanPoll": "prp_36b8874143fb62dfc5b7b207e3ff2b68"
+        },
+        {
+          "id": "RE-Q55",
+          "taskId": "tsk_18ed26b6a380fa48cdcf7cf4f6d3dada",
+          "published": true,
+          "publishedPlanPoll": "prp_36b8874143fb62dfc5b7b207e3ff2b68"
+        },
+        {
+          "id": "RE-Q56",
+          "taskId": "tsk_6c819ec136b34582057fc36665d1ba27",
+          "published": true,
+          "publishedPlanPoll": "prp_36b8874143fb62dfc5b7b207e3ff2b68"
+        },
+        {
+          "id": "RE-Q02",
+          "taskId": "tsk_692d7ef9a1643125bcab08c4cae7f3d7",
+          "published": true,
+          "publishedPlanPoll": "prp_525ffc20d45ea3aba89dd95d797f6b05"
+        }
+      ]
+    },
+    {
+      "id": "W2",
+      "name": "Wave 2: Catch the edge cases that break real apps",
+      "start": "2026-12-22",
+      "end": "2027-01-04",
+      "outcome": "Recordings cover query parsing, cookies, async errors, redirects, optional route parameters and form bodies; flaky recordings are detected, and a starter recording can be drafted from an app's routes.",
+      "quests": [
+        {
+          "id": "RE-Q57",
+          "taskId": "tsk_1e93156523b0554c46b17128b445f527",
+          "published": true,
+          "publishedPlanPoll": "prp_36b8874143fb62dfc5b7b207e3ff2b68"
+        },
+        {
+          "id": "RE-Q58",
+          "taskId": "tsk_b866a3caa2968d14e0af723d210352f7",
+          "published": true,
+          "publishedPlanPoll": "prp_36b8874143fb62dfc5b7b207e3ff2b68"
+        },
+        {
+          "id": "RE-Q59",
+          "taskId": "tsk_873c4f2b6077b4eb39e1d2804a1ad6b4",
+          "published": true,
+          "publishedPlanPoll": "prp_36b8874143fb62dfc5b7b207e3ff2b68"
+        }
+      ]
+    },
+    {
+      "id": "W3",
+      "name": "Wave 3: Find every line that must change",
+      "start": "2027-01-05",
+      "end": "2027-01-18",
+      "outcome": "`renewal plan` lists every Express 4 call that must change and every risky pattern a human must review, without touching any file.",
+      "quests": [
+        {
+          "id": "RE-Q60",
+          "taskId": "tsk_ad1686c9bcfe1f2c3f3bc363c806bf5b",
+          "published": true,
+          "publishedPlanPoll": "prp_36b8874143fb62dfc5b7b207e3ff2b68"
+        },
+        {
+          "id": "RE-Q61",
+          "taskId": "tsk_7d28f411916170e320e053eb65464547",
+          "published": true,
+          "publishedPlanPoll": "prp_36b8874143fb62dfc5b7b207e3ff2b68"
+        },
+        {
+          "id": "RE-Q62",
+          "taskId": "tsk_8ba43a294c032176d9c87a8cd324f185",
+          "published": true,
+          "publishedPlanPoll": "prp_36b8874143fb62dfc5b7b207e3ff2b68"
+        }
+      ]
+    },
+    {
+      "id": "W4",
+      "name": "Wave 4: Apply the change safely",
+      "start": "2027-01-19",
+      "end": "2027-02-01",
+      "outcome": "`renewal apply` rewrites an Express 4 app narrowly and repeatably, covers the remaining Express 5 breaking changes, and the migrated reference app boots on Express 5.",
+      "quests": [
+        {
+          "id": "RE-Q63",
+          "taskId": "tsk_65a4edb2cc230595babc791f3456f971",
+          "published": true,
+          "publishedPlanPoll": "prp_36b8874143fb62dfc5b7b207e3ff2b68"
+        },
+        {
+          "id": "RE-Q64",
+          "taskId": "tsk_9c642f20372974675652aa0d84f487d7",
+          "published": true,
+          "publishedPlanPoll": "prp_36b8874143fb62dfc5b7b207e3ff2b68"
+        }
+      ]
+    },
+    {
+      "id": "W5",
+      "name": "Wave 5: Prove behavior survived (v0.1)",
+      "start": "2027-02-02",
+      "end": "2027-02-15",
+      "outcome": "`renewal verify` runs old and new side by side, flags every changed behavior, proves it catches a planted fault, and writes a review and rollback report: v0.1 ships.",
+      "quests": [
+        {
+          "id": "RE-Q65",
+          "taskId": "tsk_def305ec988ab5fb7a48dfd26aa1e23d",
+          "published": true,
+          "publishedPlanPoll": "prp_36b8874143fb62dfc5b7b207e3ff2b68"
+        },
+        {
+          "id": "RE-Q66",
+          "taskId": "tsk_5cdec1c763d2e6ac389de62f69e87c23",
+          "published": true,
+          "publishedPlanPoll": "prp_36b8874143fb62dfc5b7b207e3ff2b68"
+        },
+        {
+          "id": "RE-Q67",
+          "taskId": "tsk_73b8b2fc10849e2d1bc1856157a033bb",
+          "published": true,
+          "publishedPlanPoll": "prp_36b8874143fb62dfc5b7b207e3ff2b68"
+        },
+        {
+          "id": "RE-Q68",
+          "taskId": "tsk_fa591f21797570fc2f1cb4b67ec20292",
+          "published": true,
+          "publishedPlanPoll": "prp_36b8874143fb62dfc5b7b207e3ff2b68"
+        },
+        {
+          "id": "RE-Q69",
+          "taskId": "tsk_538a7649e8ddf552117a8a91404213ec",
+          "published": true,
+          "publishedPlanPoll": "prp_36b8874143fb62dfc5b7b207e3ff2b68"
+        }
+      ]
+    },
+    {
+      "id": "W6",
+      "name": "Wave 6: Recipes anyone can write (toward v0.2)",
+      "start": "2027-02-16",
+      "end": "2027-03-01",
+      "outcome": "An outside contributor can write and check a new recipe with a guide and one command, the Zod 3 to 4 recipe exists, every report carries a Truth Score, pull requests can run `renewal verify` automatically, and the first real open-source project has been upgraded with it.",
+      "quests": [
+        {
+          "id": "RE-Q70",
+          "taskId": "tsk_130d51cbcf89987c3759bd9d66ef1a30",
+          "published": true,
+          "publishedPlanPoll": "prp_36b8874143fb62dfc5b7b207e3ff2b68"
+        },
+        {
+          "id": "RE-Q71",
+          "taskId": "tsk_a57887283deef8750981cc818f6e67d3",
+          "published": true,
+          "publishedPlanPoll": "prp_36b8874143fb62dfc5b7b207e3ff2b68"
+        },
+        {
+          "id": "RE-Q72",
+          "taskId": "tsk_88f59cf5e273aa51916e4ad1e01397ea",
+          "published": true,
+          "publishedPlanPoll": "prp_36b8874143fb62dfc5b7b207e3ff2b68"
+        },
+        {
+          "id": "RE-Q73",
+          "taskId": "tsk_4e6fccc7bfae4633f8c2ad20004dc0b1",
+          "published": true,
+          "publishedPlanPoll": "prp_36b8874143fb62dfc5b7b207e3ff2b68"
+        },
+        {
+          "id": "RE-Q74",
+          "taskId": "tsk_d40ebca2ac9648fb7932fbc442b8d8f5",
+          "published": true,
+          "publishedPlanPoll": "prp_36b8874143fb62dfc5b7b207e3ff2b68"
+        },
+        {
+          "id": "RE-Q75",
+          "taskId": "tsk_1b797c4735a32acbe53279f94a56792d",
+          "published": true,
+          "publishedPlanPoll": "prp_36b8874143fb62dfc5b7b207e3ff2b68"
+        },
+        {
+          "id": "RE-Q76",
+          "taskId": "tsk_8b29ef734f39865520f10deb9eff88ae",
+          "published": true,
+          "publishedPlanPoll": "prp_36b8874143fb62dfc5b7b207e3ff2b68"
+        },
+        {
+          "id": "RE-Q44",
+          "taskId": "tsk_09ec77d7c8d878d55e3729b864758f4c",
+          "published": true,
+          "publishedPlanPoll": "prp_1e37adf24f3598a3f5aec16a1dbabded"
+        }
+      ]
+    }
+  ],
+  "superseded": [
+    {
+      "id": "RE-Q01",
+      "taskId": "tsk_58ec3c8947d71ebf5d12f9d6c0689dc7",
+      "replacedBy": "RE-Q56"
+    },
+    {
+      "id": "RE-Q03",
+      "taskId": "tsk_395a9754e1c6a7f3d86a7737e0546d75",
+      "replacedBy": "RE-Q70"
+    },
+    {
+      "id": "RE-Q04",
+      "taskId": "tsk_c3f73fe0afed315b0e5b6292147c3005",
+      "replacedBy": "RE-Q64"
+    },
+    {
+      "id": "RE-Q05",
+      "taskId": "tsk_7c1c557f3739959e1c9cc6ba7c59a1bc",
+      "replacedBy": "RE-Q62"
+    },
+    {
+      "id": "RE-Q06",
+      "taskId": "tsk_735b9009a48b304edeb4ff40a05eb081",
+      "replacedBy": "RE-Q68"
+    },
+    {
+      "id": "RE-Q07",
+      "taskId": "tsk_594fbf6a5d51b2d51f8993deb27dbc1d",
+      "replacedBy": "RE-Q71"
+    },
+    {
+      "id": "RE-Q08",
+      "taskId": "tsk_9e141223934f5c5bc19988d980bd172d",
+      "replacedBy": "RE-Q74"
+    },
+    {
+      "id": "RE-Q09",
+      "taskId": "tsk_452b03d636651b90bdc1b7e81f0e8b82",
+      "replacedBy": "RE-Q73"
+    },
+    {
+      "id": "RE-Q10",
+      "taskId": "tsk_52693d87c613b8150586356cd235eed3",
+      "replacedBy": "RE-Q59"
+    },
+    {
+      "id": "RE-Q11",
+      "taskId": "tsk_11d141cbc644c11587f087ca32e6f85d",
+      "replacedBy": "RE-Q54"
+    },
+    {
+      "id": "RE-Q12",
+      "taskId": "tsk_10e801ecbbf706e7470e6c0b8c5e1c6f",
+      "replacedBy": "RE-Q54"
+    },
+    {
+      "id": "RE-Q13",
+      "taskId": "tsk_592122db837e67fa189db0c2b12b625a",
+      "replacedBy": "RE-Q55"
+    },
+    {
+      "id": "RE-Q14",
+      "taskId": "tsk_fb808c114d760d1e788117958d447b4e",
+      "replacedBy": "RE-Q56"
+    },
+    {
+      "id": "RE-Q15",
+      "taskId": "tsk_fd30501a91a93fc9c8850acc8de7be33",
+      "replacedBy": "RE-Q55"
+    },
+    {
+      "id": "RE-Q16",
+      "taskId": "tsk_b7a476d8a574590ad634ac9e5590f24d",
+      "replacedBy": "RE-Q55"
+    },
+    {
+      "id": "RE-Q17",
+      "taskId": "tsk_950a1354dac9ee6a9c814106143a71a3",
+      "replacedBy": "RE-Q65"
+    },
+    {
+      "id": "RE-Q18",
+      "taskId": "tsk_2c205fcc4084c08ea200b8ec5af6e145",
+      "replacedBy": "RE-Q56"
+    },
+    {
+      "id": "RE-Q19",
+      "taskId": "tsk_f879eecafcd5e7d678daaa27fe79c160",
+      "replacedBy": "RE-Q56"
+    },
+    {
+      "id": "RE-Q20",
+      "taskId": "tsk_0be132f18f4ce085ae2070c080dcc184",
+      "replacedBy": "RE-Q58"
+    },
+    {
+      "id": "RE-Q21",
+      "taskId": "tsk_5357a660540b785c17559423248e4efb",
+      "replacedBy": "RE-Q58"
+    },
+    {
+      "id": "RE-Q22",
+      "taskId": "tsk_85ab45f8cad7129061da29b3d768af73",
+      "replacedBy": "RE-Q60"
+    },
+    {
+      "id": "RE-Q23",
+      "taskId": "tsk_5cbeac0665a4923ec6b2606d2b563c9d",
+      "replacedBy": "RE-Q60"
+    },
+    {
+      "id": "RE-Q24",
+      "taskId": "tsk_379796b3950190140f03c0fbd20e050c",
+      "replacedBy": "RE-Q61"
+    },
+    {
+      "id": "RE-Q25",
+      "taskId": "tsk_ea5640b833d3a5012884b5546527c20f",
+      "replacedBy": "RE-Q61"
+    },
+    {
+      "id": "RE-Q26",
+      "taskId": "tsk_c5cfcc413df7783b47bb4d8a863cb05f",
+      "replacedBy": "RE-Q61"
+    },
+    {
+      "id": "RE-Q27",
+      "taskId": "tsk_bd6bbc0ee4108f7df55fa2f627532546",
+      "replacedBy": "RE-Q61"
+    },
+    {
+      "id": "RE-Q28",
+      "taskId": "tsk_0639bd831fde53d9b19b4b5a77d575cf",
+      "replacedBy": "RE-Q63"
+    },
+    {
+      "id": "RE-Q29",
+      "taskId": "tsk_7558ee366f645d3ff80cdabf66c47eaf",
+      "replacedBy": "RE-Q63"
+    },
+    {
+      "id": "RE-Q30",
+      "taskId": "tsk_0fc34d375d1c96ce5f1f26c0f4db7a0d",
+      "replacedBy": "RE-Q63"
+    },
+    {
+      "id": "RE-Q31",
+      "taskId": "tsk_51b548345e07809e7913974637d7a23e",
+      "replacedBy": "RE-Q64"
+    },
+    {
+      "id": "RE-Q32",
+      "taskId": "tsk_52dee412f6bd422f11f96685edd0341d",
+      "replacedBy": "RE-Q67"
+    },
+    {
+      "id": "RE-Q33",
+      "taskId": "tsk_b856f6a2eabc711f397b6cd3bb395326",
+      "replacedBy": "RE-Q65"
+    },
+    {
+      "id": "RE-Q34",
+      "taskId": "tsk_f413112f444bcee126fc23af05e43f76",
+      "replacedBy": "RE-Q65"
+    },
+    {
+      "id": "RE-Q35",
+      "taskId": "tsk_cf199a5b1a8daf2ebaf64f24bcbdf0c1",
+      "replacedBy": "RE-Q66"
+    },
+    {
+      "id": "RE-Q36",
+      "taskId": "tsk_c314b20c82a4b697f67ab18e50d53a16",
+      "replacedBy": "RE-Q66"
+    },
+    {
+      "id": "RE-Q37",
+      "taskId": "tsk_3e41061bf61b11e5f556a1329c2ca38e",
+      "replacedBy": "RE-Q67"
+    },
+    {
+      "id": "RE-Q38",
+      "taskId": "tsk_66b55cf775ac6e5307bc5d1be74a7502",
+      "replacedBy": "RE-Q68"
+    },
+    {
+      "id": "RE-Q39",
+      "taskId": "tsk_65c0ef0f9bf46e065a5aa4dd91dc5fdd",
+      "replacedBy": "RE-Q69"
+    },
+    {
+      "id": "RE-Q40",
+      "taskId": "tsk_0234aac29be80bb68dd15e75eef53f7e",
+      "replacedBy": "RE-Q70"
+    },
+    {
+      "id": "RE-Q41",
+      "taskId": "tsk_cabb59ecaeb5f1fa74b31cb67bd98ea4",
+      "replacedBy": "RE-Q70"
+    },
+    {
+      "id": "RE-Q42",
+      "taskId": "tsk_a89ec8d4611ab7fcb4e00854e9364a86",
+      "replacedBy": "RE-Q71"
+    },
+    {
+      "id": "RE-Q43",
+      "taskId": "tsk_09a904a6f549851a57ee1eac923c3046",
+      "replacedBy": "RE-Q72"
+    },
+    {
+      "id": "RE-Q45",
+      "taskId": "tsk_76e9900c6255cf0d756a7afef85f831a",
+      "replacedBy": "RE-Q54"
+    },
+    {
+      "id": "RE-Q46",
+      "taskId": "tsk_ae9cd4feee5b2e0d224ef240d8bbc470",
+      "replacedBy": "RE-Q57"
+    },
+    {
+      "id": "RE-Q47",
+      "taskId": "tsk_d187df3fd7bca1f4d35a9593fd49d4c1",
+      "replacedBy": "RE-Q57"
+    },
+    {
+      "id": "RE-Q48",
+      "taskId": "tsk_111054feabff0850664a1197ca73f460",
+      "replacedBy": "RE-Q57"
+    },
+    {
+      "id": "RE-Q49",
+      "taskId": "tsk_aa0aed26da81a531f5665097437e693a",
+      "replacedBy": "RE-Q62"
+    },
+    {
+      "id": "RE-Q50",
+      "taskId": "tsk_e7dda08627e0af76bec93f5d13dab615",
+      "replacedBy": "RE-Q61"
+    },
+    {
+      "id": "RE-Q51",
+      "taskId": "tsk_e956581492a72442da799edb1ee07786",
+      "replacedBy": "RE-Q62"
+    },
+    {
+      "id": "RE-Q52",
+      "taskId": "tsk_07322b31859ca7a4ce422d25fc9da627",
+      "replacedBy": "RE-Q64"
+    },
+    {
+      "id": "RE-Q53",
+      "taskId": "tsk_2750cd87b19c49f5d6cc629c20e59c19",
+      "replacedBy": "RE-Q76"
+    }
+  ]
+}

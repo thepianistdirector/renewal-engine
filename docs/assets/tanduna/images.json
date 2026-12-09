@@ -1,0 +1,23 @@
+[
+  {
+    "file": "cover.webp",
+    "altText": "Two machines, one lit amber and one teal, take the same stream of inputs and produce matching outputs joined by measuring lines.",
+    "caption": "Old and upgraded app, same inputs, same outputs.",
+    "cover": true
+  },
+  {
+    "file": "pipeline.webp",
+    "altText": "Four stations in a row: a net catching signals, a robot arm swapping one small part, two side-by-side chambers with identical waveforms, and a report panel with one coral row.",
+    "caption": "Record, change, compare, report."
+  },
+  {
+    "file": "fault-check.webp",
+    "altText": "Two identical teal machines; one holds a single swapped coral part and a beam from above lands exactly on it.",
+    "caption": "A planted mistake the check must catch."
+  },
+  {
+    "file": "report-mock.webp",
+    "altText": "A floating dark window with two columns of matching amber and teal rows and one coral row that differs.",
+    "caption": "The review report flags the one behavior that changed."
+  }
+]

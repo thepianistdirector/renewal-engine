@@ -1,0 +1,36 @@
+import { readFileSync } from 'node:fs';
+import { expect, it } from 'vitest';
+import { loadSuite, parseSuite } from '../src/harness/suite.js';
+
+const sample = {
+  id: 'redirect', description: 'Permanent', method: 'GET', path: '/legacy-redirect',
+  expected: { status: 301, headers: { location: '/v2/items' }, bodyType: 'text', body: '' },
+};
+const suite = { schemaVersion: 1, recipeId: 'express-4-to-5', capturedFrom: 'express@4.21.2', cases: [sample] };
+
+it('loads the documented suite from a file', async ({ onTestFinished }) => {
+  const { mkdtempSync, rmSync, writeFileSync } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const dir = mkdtempSync(tmpdir() + '/suite-');
+  onTestFinished(() => rmSync(dir, { recursive: true }));
+  const example = readFileSync('docs/recordings.md', 'utf8').split('```json')[1]!.split('```')[0]!;
+  writeFileSync(dir + '/example.json', example);
+  expect(loadSuite(dir + '/example.json')).toEqual(JSON.parse(example));
+  writeFileSync(dir + '/example.json', '{"private":');
+  expect(() => loadSuite(dir + '/example.json')).toThrow(/^\$: invalid JSON$/);
+  expect(parseSuite(suite)).toEqual(suite);
+});
+
+it.each([
+  [{ schemaVersion: 2 }, 'schemaVersion'],
+  [{ capturedFrom: 'express@^4.0.0' }, 'capturedFrom'],
+  [{ cases: [] }, 'cases'],
+  [{ cases: [sample, sample] }, 'cases[1].id'],
+  [{ cases: [{ ...sample, path: '//outside' }] }, 'cases[0].path'],
+  [{ cases: [{ ...sample, expected: {} }] }, 'cases[0].expected.status'],
+  [{ cases: [{ ...sample, expected: { ...sample.expected, status: '301' } }] }, 'cases[0].expected.status'],
+  [{ cases: [{ ...sample, normalizers: [{ kind: 'ignore' }] }] }, 'cases[0].normalizers[0].kind'],
+  [{ cases: [{ ...sample, headers: { A: 'a', a: 'b' } }] }, 'cases[0].headers'],
+])('rejects %j at %s', (patch, path) => {
+  expect(() => parseSuite({ ...suite, ...patch })).toThrow(path);
+});

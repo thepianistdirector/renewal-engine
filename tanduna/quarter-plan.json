@@ -13,7 +13,7 @@
       "name": "Wave 1: Record what the app does today",
       "start": "2026-12-08",
       "end": "2026-12-21",
-      "outcome": "Anyone can record how the Express 4 reference app behaves as a replayable file and check a live app against it.",
+      "outcome": "Replay the Express 4 baseline and identify a changed redirect by case and field.",
       "quests": [
         {
           "id": "RE-Q54",
@@ -46,7 +46,7 @@
       "name": "Wave 2: Catch the edge cases that break real apps",
       "start": "2026-12-22",
       "end": "2027-01-04",
-      "outcome": "Recordings cover query parsing, cookies, async errors, redirects, optional route parameters and form bodies; flaky recordings are detected, and a starter recording can be drafted from an app's routes.",
+      "outcome": "Expose an unstable field, compare route and form edge cases and draft a recording without executing source.",
       "quests": [
         {
           "id": "RE-Q57",
@@ -73,7 +73,7 @@
       "name": "Wave 3: Find every line that must change",
       "start": "2027-01-05",
       "end": "2027-01-18",
-      "outcome": "`renewal plan` lists every Express 4 call that must change and every risky pattern a human must review, without touching any file.",
+      "outcome": "Show exact edits on snippets, leave look-alikes intact and flag ambiguous calls.",
       "quests": [
         {
           "id": "RE-Q60",
@@ -100,7 +100,7 @@
       "name": "Wave 4: Apply the change safely",
       "start": "2027-01-19",
       "end": "2027-02-01",
-      "outcome": "`renewal apply` rewrites an Express 4 app narrowly and repeatably, covers the remaining Express 5 breaking changes, and the migrated reference app boots on Express 5.",
+      "outcome": "Preview a patch, reproduce it on a disposable copy, then show an empty second patch and unresolved risks.",
       "quests": [
         {
           "id": "RE-Q63",
@@ -121,7 +121,7 @@
       "name": "Wave 5: Prove behavior survived (v0.1)",
       "start": "2027-02-02",
       "end": "2027-02-15",
-      "outcome": "`renewal verify` runs old and new side by side, flags every changed behavior, proves it catches a planted fault, and writes a review and rollback report: v0.1 ships.",
+      "outcome": "Boot both versions, reject a 302, flag a missing check and attach a rollback report before v0.1.",
       "quests": [
         {
           "id": "RE-Q65",
@@ -160,7 +160,7 @@
       "name": "Wave 6: Recipes anyone can write (toward v0.2)",
       "start": "2027-02-16",
       "end": "2027-03-01",
-      "outcome": "An outside contributor can write and check a new recipe with a guide and one command, the Zod 3 to 4 recipe exists, every report carries a Truth Score, pull requests can run `renewal verify` automatically, and the first real open-source project has been upgraded with it.",
+      "outcome": "Reject a faulty recipe, exercise Zod, count escaped faults and test optional CI and isolation controls. Keep pilot work gated.",
       "quests": [
         {
           "id": "RE-Q70",

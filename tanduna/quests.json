@@ -3,62 +3,64 @@
   "project": "renewal-engine",
   "name": "Renewal Engine",
   "repository": "https://github.com/thepianistdirector/renewal-engine",
-  "tanduna_url": "https://tanduna.com",
+  "tanduna_url": "https://tanduna.com/projects/renewal-engine",
   "license": "AGPL-3.0",
   "waves": [
     {
       "id": "START",
       "name": "Start now",
       "dates": "open",
-      "outcome": "Specs and schema work that needs nothing else merged first.",
-      "note": "RE-Q02 is published on Tanduna in its own plan ('Wave 1: start now') and can be claimed now."
+      "outcome": "Independent Pydantic specification. The ESLint specification also has no prerequisites.",
+      "note": "RE-Q02 and RE-Q44 retain separate published waves. Check availability before starting."
     },
     {
       "id": "W1",
       "name": "Record what the app does today",
       "dates": "Dec 8 - Dec 21, 2026",
-      "outcome": "Anyone can record how the Express 4 reference app behaves as a replayable file and check a live app against it."
+      "outcome": "Replay the Express 4 baseline and identify a changed redirect by case and field."
     },
     {
       "id": "W2",
       "name": "Catch the edge cases that break real apps",
       "dates": "Dec 22, 2026 - Jan 4, 2027",
-      "outcome": "Recordings cover query parsing, cookies, async errors, redirects, optional route parameters and form bodies; flaky recordings are detected, and a starter recording can be drafted from an app's routes."
+      "outcome": "Expose an unstable field, compare route and form edge cases and draft a recording without executing source."
     },
     {
       "id": "W3",
       "name": "Find every line that must change",
       "dates": "Jan 5 - Jan 18, 2027",
-      "outcome": "`renewal plan` lists every Express 4 call that must change and every risky pattern a human must review, without touching any file."
+      "outcome": "Show exact edits on snippets, leave look-alikes intact and flag ambiguous calls."
     },
     {
       "id": "W4",
       "name": "Apply the change safely",
       "dates": "Jan 19 - Feb 1, 2027",
-      "outcome": "`renewal apply` rewrites an Express 4 app narrowly and repeatably, covers the remaining Express 5 breaking changes, and the migrated reference app boots on Express 5."
+      "outcome": "Preview a patch, reproduce it on a disposable copy, then show an empty second patch and unresolved risks."
     },
     {
       "id": "W5",
       "name": "Prove behavior survived (v0.1)",
       "dates": "Feb 2 - Feb 15, 2027",
-      "outcome": "`renewal verify` runs old and new side by side, flags every changed behavior, proves it catches a planted fault, and writes a review and rollback report: v0.1 ships."
+      "outcome": "Boot both versions, reject a 302, flag a missing check and attach a rollback report before v0.1."
     },
     {
       "id": "W6",
       "name": "Recipes anyone can write (toward v0.2)",
       "dates": "Feb 16 - Mar 1, 2027",
-      "outcome": "An outside contributor can write and check a new recipe with a guide and one command, the Zod 3 to 4 recipe exists, every report carries a Truth Score, pull requests can run `renewal verify` automatically, and the first real open-source project has been upgraded with it."
+      "outcome": "Reject a faulty recipe, exercise Zod, count escaped faults and test optional CI and isolation controls. Keep pilot work gated."
     }
   ],
   "quests": [
     {
       "id": "RE-Q02",
       "title": "Document reference migration spec for Python Pydantic v1 -> v2",
-      "objective": "Design the second ecosystem reference migration (Python: Pydantic v1 -> v2, laddering into Q2 Python launch) by pinning an open-source sample fixture, runtime versions, behavioral contracts to preserve, and a deliberately wrong transformation the differential check must reject.",
+      "objective": "Design the second-ecosystem reference migration (Python: Pydantic v1 -> v2, laddering into the Q2 Python launch) by pinning an open-source sample fixture, runtime versions, behavioral contracts to preserve, and a deliberately wrong transformation the differential check must reject.",
       "acceptance_criteria": [
-        "Create docs/migrations/pydantic-v1-to-v2.md pinning Python version, Pydantic v1.x and v2.x exact versions, and compatible OSS license.",
-        "List at least 5 concrete breaking API/behavior changes (e.g., .dict() -> .model_dump(), @validator -> @field_validator, orm_mode -> from_attributes, strict coercion differences).",
-        "Specify preserved contracts, explicitly out-of-scope features, and at least one deliberately broken patch that must be caught by differential testing."
+        "Create docs/migrations/pydantic-v1-to-v2.md pinning the exact Python version and exact Pydantic v1.x and v2.x versions (no ranges).",
+        "Name an open-source sample fixture whose license is OSI-approved and AGPL-3.0-compatible, with a link to the license text.",
+        "List at least 5 concrete breaking API/behavior changes (e.g., .dict() -> .model_dump(), @validator -> @field_validator, orm_mode -> from_attributes, strict coercion differences), each with a link to the official migration guide or release notes.",
+        "Specify preserved contracts, explicitly out-of-scope features, and at least one deliberately broken patch that differential testing must catch, with the observable behavior that catches it.",
+        "git diff --check passes."
       ],
       "scope_paths": [
         "docs/migrations/pydantic-v1-to-v2.md"
@@ -69,7 +71,11 @@
       "milestone": "W1",
       "depends_on": [],
       "good_first_issue": true,
-      "github_issue": "https://github.com/thepianistdirector/renewal-engine/issues/4"
+      "github_issue": "https://github.com/thepianistdirector/renewal-engine/issues/4",
+      "tanduna_task_id": "tsk_692d7ef9a1643125bcab08c4cae7f3d7",
+      "first_step": "Pair one .dict() call with model_dump() and cite both pins.",
+      "exclusions": "Leave Python execution for Q2.",
+      "review_check": "Show the same serialized key set and a broken alias example."
     },
     {
       "id": "RE-Q54",
@@ -111,7 +117,10 @@
         "https://github.com/thepianistdirector/renewal-engine/issues/18",
         "https://github.com/thepianistdirector/renewal-engine/issues/51"
       ],
-      "tanduna_task_id": "tsk_6ce6f0202f2823ed140a3a4417e3e778"
+      "tanduna_task_id": "tsk_6ce6f0202f2823ed140a3a4417e3e778",
+      "first_step": "Write a duplicate case ID into a one-route suite.",
+      "exclusions": "Keep sockets and replay out.",
+      "review_check": "Reject the second ID at its JSON path and load the documented example."
     },
     {
       "id": "RE-Q55",
@@ -162,7 +171,10 @@
         "https://github.com/thepianistdirector/renewal-engine/issues/21",
         "https://github.com/thepianistdirector/renewal-engine/issues/16"
       ],
-      "tanduna_task_id": "tsk_18ed26b6a380fa48cdcf7cf4f6d3dada"
+      "tanduna_task_id": "tsk_18ed26b6a380fa48cdcf7cf4f6d3dada",
+      "first_step": "Serve a local 302 against a recorded 301.",
+      "exclusions": "Leave flake detection to Q58.",
+      "review_check": "Name the failing field, bound a hanging response and close the listener."
     },
     {
       "id": "RE-Q56",
@@ -209,7 +221,10 @@
         "https://github.com/thepianistdirector/renewal-engine/issues/23",
         "https://github.com/thepianistdirector/renewal-engine/issues/24"
       ],
-      "tanduna_task_id": "tsk_6c819ec136b34582057fc36665d1ba27"
+      "tanduna_task_id": "tsk_6c819ec136b34582057fc36665d1ba27",
+      "first_step": "Replay the eight pinned requests before adding a nested query.",
+      "exclusions": "Keep the original app intact and isolate async errors.",
+      "review_check": "Record which values differ by version, including Set-Cookie."
     },
     {
       "id": "RE-Q57",
@@ -250,7 +265,10 @@
         "https://github.com/thepianistdirector/renewal-engine/issues/53",
         "https://github.com/thepianistdirector/renewal-engine/issues/54"
       ],
-      "tanduna_task_id": "tsk_1e93156523b0554c46b17128b445f527"
+      "tanduna_task_id": "tsk_1e93156523b0554c46b17128b445f527",
+      "first_step": "Register the optional parameter on each runtime in a separate fixture.",
+      "exclusions": "Do not change app.mjs or introduce rewrites.",
+      "review_check": "Distinguish a registration error from a route returning 404."
     },
     {
       "id": "RE-Q58",
@@ -290,7 +308,10 @@
         "https://github.com/thepianistdirector/renewal-engine/issues/25",
         "https://github.com/thepianistdirector/renewal-engine/issues/26"
       ],
-      "tanduna_task_id": "tsk_b866a3caa2968d14e0af723d210352f7"
+      "tanduna_task_id": "tsk_b866a3caa2968d14e0af723d210352f7",
+      "first_step": "Replay one case with a changing counter twice.",
+      "exclusions": "Do not hide instability with new cleaners.",
+      "review_check": "Name its field and show a stable control with no secret output."
     },
     {
       "id": "RE-Q59",
@@ -325,7 +346,10 @@
       "github_issues": [
         "https://github.com/thepianistdirector/renewal-engine/issues/13"
       ],
-      "tanduna_task_id": "tsk_873c4f2b6077b4eb39e1d2804a1ad6b4"
+      "tanduna_task_id": "tsk_873c4f2b6077b4eb39e1d2804a1ad6b4",
+      "first_step": "Walk the static GET and DELETE routes in app.mjs.",
+      "exclusions": "Never execute the scanned source or invent expected bodies.",
+      "review_check": "List dynamic paths for review with locations."
     },
     {
       "id": "RE-Q60",
@@ -365,7 +389,10 @@
         "https://github.com/thepianistdirector/renewal-engine/issues/27",
         "https://github.com/thepianistdirector/renewal-engine/issues/28"
       ],
-      "tanduna_task_id": "tsk_ad1686c9bcfe1f2c3f3bc363c806bf5b"
+      "tanduna_task_id": "tsk_ad1686c9bcfe1f2c3f3bc363c806bf5b",
+      "first_step": "Put an actual call beside a quoted copy in a CRLF file.",
+      "exclusions": "Keep recipe policy and disk writes out.",
+      "review_check": "Check the exact span and refuse intersecting rule edits."
     },
     {
       "id": "RE-Q61",
@@ -425,7 +452,10 @@
         "https://github.com/thepianistdirector/renewal-engine/issues/32",
         "https://github.com/thepianistdirector/renewal-engine/issues/56"
       ],
-      "tanduna_task_id": "tsk_7d28f411916170e320e053eb65464547"
+      "tanduna_task_id": "tsk_7d28f411916170e320e053eb65464547",
+      "first_step": "Pair app.del with cache.del and a variable redirect status.",
+      "exclusions": "Leave paths and form parsing to Q62.",
+      "review_check": "Show a second clean pass and refer ambiguous calls for review."
     },
     {
       "id": "RE-Q62",
@@ -471,7 +501,10 @@
         "https://github.com/thepianistdirector/renewal-engine/issues/55",
         "https://github.com/thepianistdirector/renewal-engine/issues/57"
       ],
-      "tanduna_task_id": "tsk_8ba43a294c032176d9c87a8cd324f185"
+      "tanduna_task_id": "tsk_8ba43a294c032176d9c87a8cd324f185",
+      "first_step": "Replay the root and a nested wildcard before rewriting.",
+      "exclusions": "Leave method renames to Q61.",
+      "review_check": "Preserve both matches and the recorded nested form field."
     },
     {
       "id": "RE-Q63",
@@ -522,7 +555,10 @@
         "https://github.com/thepianistdirector/renewal-engine/issues/34",
         "https://github.com/thepianistdirector/renewal-engine/issues/35"
       ],
-      "tanduna_task_id": "tsk_65a4edb2cc230595babc791f3456f971"
+      "tanduna_task_id": "tsk_65a4edb2cc230595babc791f3456f971",
+      "first_step": "Hash a disposable fixture before planning.",
+      "exclusions": "Require explicit --write and avoid runtime installation.",
+      "review_check": "Compare the dry run with the first write and the hash after the second."
     },
     {
       "id": "RE-Q64",
@@ -569,7 +605,10 @@
         "https://github.com/thepianistdirector/renewal-engine/issues/58",
         "https://github.com/thepianistdirector/renewal-engine/issues/36"
       ],
-      "tanduna_task_id": "tsk_9c642f20372974675652aa0d84f487d7"
+      "tanduna_task_id": "tsk_9c642f20372974675652aa0d84f487d7",
+      "first_step": "Pair req.host with req.hostname in one snippet.",
+      "exclusions": "Do not replace ambiguous reads.",
+      "review_check": "Include a location, reason and suggestion only for the risky match."
     },
     {
       "id": "RE-Q65",
@@ -615,7 +654,10 @@
         "https://github.com/thepianistdirector/renewal-engine/issues/39",
         "https://github.com/thepianistdirector/renewal-engine/issues/22"
       ],
-      "tanduna_task_id": "tsk_def305ec988ab5fb7a48dfd26aa1e23d"
+      "tanduna_task_id": "tsk_def305ec988ab5fb7a48dfd26aa1e23d",
+      "first_step": "Boot two local test servers and crash one.",
+      "exclusions": "Keep recipe declarations in Q66.",
+      "review_check": "Demonstrate cleanup and classify the same diff with and without an allowance."
     },
     {
       "id": "RE-Q66",
@@ -659,7 +701,10 @@
         "https://github.com/thepianistdirector/renewal-engine/issues/40",
         "https://github.com/thepianistdirector/renewal-engine/issues/41"
       ],
-      "tanduna_task_id": "tsk_5cdec1c763d2e6ac389de62f69e87c23"
+      "tanduna_task_id": "tsk_5cdec1c763d2e6ac389de62f69e87c23",
+      "first_step": "Mutate the redirect status with its case present, then absent.",
+      "exclusions": "Never allow an entire route to differ.",
+      "review_check": "Report the regression first and an insensitive harness second."
     },
     {
       "id": "RE-Q67",
@@ -701,7 +746,10 @@
         "https://github.com/thepianistdirector/renewal-engine/issues/42",
         "https://github.com/thepianistdirector/renewal-engine/issues/37"
       ],
-      "tanduna_task_id": "tsk_73b8b2fc10849e2d1bc1856157a033bb"
+      "tanduna_task_id": "tsk_73b8b2fc10849e2d1bc1856157a033bb",
+      "first_step": "Drive the compiled CLI on a disposable reference copy.",
+      "exclusions": "Leave report rendering to Q68.",
+      "review_check": "Show exits 0, 1 and 2 for clean, broken and insensitive runs."
     },
     {
       "id": "RE-Q68",
@@ -741,7 +789,13 @@
         "https://github.com/thepianistdirector/renewal-engine/issues/8",
         "https://github.com/thepianistdirector/renewal-engine/issues/43"
       ],
-      "tanduna_task_id": "tsk_fa591f21797570fc2f1cb4b67ec20292"
+      "tanduna_task_id": "tsk_fa591f21797570fc2f1cb4b67ec20292",
+      "first_step": "Render one status regression and one unresolved review item.",
+      "exclusions": "Do not reclassify results or include raw secrets.",
+      "review_check": "Validate SARIF locations and show source rollback and unmeasured behavior in Markdown.",
+      "integration_requires": [
+        "RE-Q64"
+      ]
     },
     {
       "id": "RE-Q69",
@@ -749,7 +803,7 @@
       "wave_name": "Prove behavior survived (v0.1)",
       "size": "S",
       "max_changed_lines": 300,
-      "objective": "A stranger can go from install to a verified Express upgrade in about ten minutes by following one page. A release is only useful if a stranger can try it in ten minutes. This writes the walkthrough from install to a verified upgrade and the notes for v0.1.",
+      "objective": "A stranger can go from install to a verified Express upgrade in about ten minutes by following one page, and v0.1.0 ships with release notes that list only merged work.",
       "acceptance_criteria": [
         "Every command in the walkthrough runs as written on a clean clone (output pasted in the PR).",
         "CHANGELOG lists only merged work.",
@@ -776,7 +830,13 @@
       "github_issues": [
         "https://github.com/thepianistdirector/renewal-engine/issues/44"
       ],
-      "tanduna_task_id": "tsk_538a7649e8ddf552117a8a91404213ec"
+      "tanduna_task_id": "tsk_538a7649e8ddf552117a8a91404213ec",
+      "first_step": "Run the walkthrough from a fresh checkout of merged code.",
+      "exclusions": "No tagging, publishing or deployment in the documentation PR.",
+      "review_check": "Pair each release note with merged evidence and paste the clean run.",
+      "integration_requires": [
+        "RE-Q58"
+      ]
     },
     {
       "id": "RE-Q70",
@@ -824,7 +884,10 @@
         "https://github.com/thepianistdirector/renewal-engine/issues/46",
         "https://github.com/thepianistdirector/renewal-engine/issues/5"
       ],
-      "tanduna_task_id": "tsk_130d51cbcf89987c3759bd9d66ef1a30"
+      "tanduna_task_id": "tsk_130d51cbcf89987c3759bd9d66ef1a30",
+      "first_step": "Remove faultChecks from a copy of the manifest.",
+      "exclusions": "Exclude new recipes and arbitrary plugin execution.",
+      "review_check": "Require matching schema and runtime rejection plus a passing Express control."
     },
     {
       "id": "RE-Q71",
@@ -863,7 +926,10 @@
         "https://github.com/thepianistdirector/renewal-engine/issues/47",
         "https://github.com/thepianistdirector/renewal-engine/issues/9"
       ],
-      "tanduna_task_id": "tsk_a57887283deef8750981cc818f6e67d3"
+      "tanduna_task_id": "tsk_a57887283deef8750981cc818f6e67d3",
+      "first_step": "Pin one Zod input with a changed validation result.",
+      "exclusions": "Leave rules for Q72.",
+      "review_check": "Cite the change and preserve both observed results."
     },
     {
       "id": "RE-Q72",
@@ -900,7 +966,10 @@
       "github_issues": [
         "https://github.com/thepianistdirector/renewal-engine/issues/48"
       ],
-      "tanduna_task_id": "tsk_88f59cf5e273aa51916e4ad1e01397ea"
+      "tanduna_task_id": "tsk_88f59cf5e273aa51916e4ad1e01397ea",
+      "first_step": "Run the pinned Zod case through the shared runner.",
+      "exclusions": "Avoid Express-specific exceptions in the classifier.",
+      "review_check": "Show exits 0 and 1 and an empty second patch."
     },
     {
       "id": "RE-Q73",
@@ -939,7 +1008,10 @@
       "github_issues": [
         "https://github.com/thepianistdirector/renewal-engine/issues/12"
       ],
-      "tanduna_task_id": "tsk_4e6fccc7bfae4633f8c2ad20004dc0b1"
+      "tanduna_task_id": "tsk_4e6fccc7bfae4633f8c2ad20004dc0b1",
+      "first_step": "Remove the case that detects one of five mutations.",
+      "exclusions": "Do not infer production coverage from this ratio.",
+      "review_check": "Show the escaped fault and both denominators."
     },
     {
       "id": "RE-Q74",
@@ -947,7 +1019,7 @@
       "wave_name": "Recipes anyone can write (toward v0.2)",
       "size": "M",
       "max_changed_lines": 600,
-      "objective": "Teams with private code can run the comparison sealed off from the network and the rest of the disk. Teams with private or untrusted code want the old and new apps sealed off from the network and the rest of the disk. This adds an opt-in container mode while keeping plain processes as the default.",
+      "objective": "Teams with private or untrusted code can run the old and new apps sealed off from the network and the rest of the disk, through an opt-in container mode; plain processes stay the default.",
       "acceptance_criteria": [
         "Unit tests cover command construction, timeout cleanup and the missing-runtime error without Docker.",
         "A command-construction test shows both app containers and the replay container join one network created with `--internal`, the app is mounted read-only, and no container gets a default outbound network.",
@@ -977,7 +1049,10 @@
       "github_issues": [
         "https://github.com/thepianistdirector/renewal-engine/issues/10"
       ],
-      "tanduna_task_id": "tsk_d40ebca2ac9648fb7932fbc442b8d8f5"
+      "tanduna_task_id": "tsk_d40ebca2ac9648fb7932fbc442b8d8f5",
+      "first_step": "Assert the three generated network arguments without Docker.",
+      "exclusions": "Do not change the default runner or claim tested isolation from flags.",
+      "review_check": "Check internal networking, read-only mounts and cleanup on timeout."
     },
     {
       "id": "RE-Q75",
@@ -1012,7 +1087,10 @@
       "github_issues": [
         "https://github.com/thepianistdirector/renewal-engine/issues/61"
       ],
-      "tanduna_task_id": "tsk_1b797c4735a32acbe53279f94a56792d"
+      "tanduna_task_id": "tsk_1b797c4735a32acbe53279f94a56792d",
+      "first_step": "Invoke the entry script with a temporary summary file.",
+      "exclusions": "Do not enable workflows or request write permissions.",
+      "review_check": "Check failure summaries for a regression and an escaped fault."
     },
     {
       "id": "RE-Q76",
@@ -1047,7 +1125,13 @@
       "github_issues": [
         "https://github.com/thepianistdirector/renewal-engine/issues/59"
       ],
-      "tanduna_task_id": "tsk_8b29ef734f39865520f10deb9eff88ae"
+      "tanduna_task_id": "tsk_8b29ef734f39865520f10deb9eff88ae",
+      "first_step": "Draft a blank evidence table under docs/pilots/.",
+      "exclusions": "No contact, copied code or execution without separate authorization.",
+      "review_check": "Require cited candidates, a consent-safe local study and linked gaps before completion.",
+      "integration_requires": [
+        "RE-Q69"
+      ]
     },
     {
       "id": "RE-Q44",
@@ -1068,7 +1152,11 @@
       "milestone": "W6",
       "depends_on": [],
       "good_first_issue": true,
-      "github_issue": "https://github.com/thepianistdirector/renewal-engine/issues/49"
+      "github_issue": "https://github.com/thepianistdirector/renewal-engine/issues/49",
+      "tanduna_task_id": "tsk_09ec77d7c8d878d55e3729b864758f4c",
+      "first_step": "List a file ignored by the old config and one lint violation.",
+      "exclusions": "Leave the converter for a later PR.",
+      "review_check": "Compare the expected file, rule ID and location after migration."
     }
   ]
 }

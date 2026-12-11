@@ -41,8 +41,8 @@ Upgrade a self-contained Express 4 HTTP service (`fixtures/express-4-to-5/app.mj
 
 ## 5. Explicitly out of scope
 
-- Automatic rewriting of `req.host` (whose port semantics changed in Express 5 — tracked for detection/human review in `RE-Q04`).
-- Dynamic or RegExp wildcard routes (tracked for manual-review surfacing in `RE-Q05`).
+- Automatic rewriting of `req.host` (whose port semantics changed in Express 5 — tracked for detection/human review in `RE-Q64`).
+- Dynamic or RegExp wildcard routes (tracked for manual-review surfacing in `RE-Q62`).
 - Database schemas, external HTTP dependencies, or multi-repository deployment ordering.
 
 ## 6. Deliberate fault-sensitivity check
@@ -50,3 +50,11 @@ Upgrade a self-contained Express 4 HTTP service (`fixtures/express-4-to-5/app.mj
 A differential verification harness passes only if it also **rejects** a deliberately wrong transformation:
 - **Fault ID `fault-wrong-redirect-status`:** Rewrite `res.redirect('/v2/items', 301)` to `res.redirect(302, '/v2/items')`.
 - **Why this matters:** The candidate builds and boots cleanly on Express 5, yet breaks the HTTP 301 permanent redirect contract. The differential runner must detect and fail on the `301 -> 302` regression.
+
+## 7. Review and recovery drill
+
+In the [quickstart](../README.md#try-the-example), inspect the first response without following redirects. Keep the destination fixed at `/v2/items`. A swap to `res.redirect(301, '/v2/items')` should preserve permanence. A 302 can reach the same page while changing how clients remember the move. Removing this probe must leave the comparison inconclusive.
+
+Work on a disposable copy. Save the original source bytes, lockfile and Express alias before transforming. After either a failed check or an interrupted edit, stop the candidate, restore those bytes and the Express 4 alias, verify the original hashes and replay the eight requests. Discard a partial copy if its state is uncertain. Never reset an unrelated working tree.
+
+The fixture only acknowledges DELETE. It has no persistent store. Restoring source cannot recover data. Authentication, proxy behavior, remote calls, performance, unlisted headers and other inputs remain unmeasured.

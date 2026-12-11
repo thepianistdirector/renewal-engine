@@ -22,6 +22,20 @@ node dist/cli.js inspect express-4-to-5 --json
 
 Expect green tests, including one that **expects startup to fail** on Express 5 because it removed `app.del`. Express 4 deprecation warnings are expected. The JSON lists five proposed rules and one fault check. Inspecting a recipe does not run those rules.
 
+## Try the draft upgrade
+
+[PR #65](https://github.com/thepianistdirector/renewal-engine/pull/65) contains a [fixture-only rehearsal](https://github.com/thepianistdirector/renewal-engine/blob/0b500c0103f7611e43281e93a4119753663f47f3/docs/express-rehearsal.md). From the fresh checkout above, review that revision and use a separate worktree. The program accepts no project path.
+
+```sh
+git worktree add --detach ../renewal-demo 0b500c0103f7611e43281e93a4119753663f47f3
+cd ../renewal-demo
+pnpm install --frozen-lockfile
+pnpm run build
+node dist/demo.js
+```
+
+Read the line changes and look for 8/8 on both versions, 7/8 on the deliberately broken copy and 8/8 after rollback. Run `node dist/demo.js --broken` separately to make the candidate itself fail with exit 1. With `--omit-redirect`, seven passing checks miss the fault and the driver exits 2. These results concern only the pinned app.
+
 ## Read one change like a reviewer
 
 | Version | Handler | What to check on GET /legacy-redirect |

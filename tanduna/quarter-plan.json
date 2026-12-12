@@ -39,7 +39,14 @@
           "published": true,
           "publishedPlanPoll": "prp_525ffc20d45ea3aba89dd95d797f6b05"
         }
-      ]
+      ],
+      "rehearsal": {
+        "published": false,
+        "goal": "Map the contract",
+        "check": "Record paid cents, errors and ordered postings. Trace the call to the old book.",
+        "draftCommit": "4a8f506cbffbb3670ca5fadfb940c3ab58dbec98",
+        "command": "node dist/shop.js map"
+      }
     },
     {
       "id": "W2",
@@ -66,7 +73,14 @@
           "published": true,
           "publishedPlanPoll": "prp_36b8874143fb62dfc5b7b207e3ff2b68"
         }
-      ]
+      ],
+      "rehearsal": {
+        "published": false,
+        "goal": "Find the missing case",
+        "check": "Withhold March. Ask the local model for a rule and show which examples it never saw.",
+        "draftCommit": "4a8f506cbffbb3670ca5fadfb940c3ab58dbec98",
+        "command": "node dist/shop.js advise winter"
+      }
     },
     {
       "id": "W3",
@@ -93,7 +107,14 @@
           "published": true,
           "publishedPlanPoll": "prp_36b8874143fb62dfc5b7b207e3ff2b68"
         }
-      ]
+      ],
+      "rehearsal": {
+        "published": false,
+        "goal": "Order the transition",
+        "check": "Challenge a producer-first rollout with mixed traffic. Require a human decision at the compatibility boundary.",
+        "draftCommit": "4a8f506cbffbb3670ca5fadfb940c3ab58dbec98",
+        "command": "node dist/shop.js window"
+      }
     },
     {
       "id": "W4",
@@ -114,7 +135,14 @@
           "published": true,
           "publishedPlanPoll": "prp_36b8874143fb62dfc5b7b207e3ff2b68"
         }
-      ]
+      ],
+      "rehearsal": {
+        "published": false,
+        "goal": "Constrain the edit",
+        "check": "Exchange two cases with a reviewer. Reject an extra field or stale proposal and keep the local note.",
+        "draftCommit": "4a8f506cbffbb3670ca5fadfb940c3ab58dbec98",
+        "command": "node dist/shop.js preview policy.json packet/proposal.json"
+      }
     },
     {
       "id": "W5",
@@ -153,7 +181,14 @@
           "published": true,
           "publishedPlanPoll": "prp_36b8874143fb62dfc5b7b207e3ff2b68"
         }
-      ]
+      ],
+      "rehearsal": {
+        "published": false,
+        "goal": "Break the replacement",
+        "check": "Deny the book and compare individual payouts. The wrong dates must fail even when the total balances.",
+        "draftCommit": "4a8f506cbffbb3670ca5fadfb940c3ab58dbec98",
+        "command": "node dist/shop.js rehearse calendar"
+      }
     },
     {
       "id": "W6",
@@ -210,7 +245,14 @@
           "published": true,
           "publishedPlanPoll": "prp_1e37adf24f3598a3f5aec16a1dbabded"
         }
-      ]
+      ],
+      "rehearsal": {
+        "published": false,
+        "goal": "Prove recovery",
+        "check": "Interrupt the second step. Match checkpoint hashes and every posting before accepting a correction.",
+        "draftCommit": "4a8f506cbffbb3670ca5fadfb940c3ab58dbec98",
+        "command": "node dist/shop.js rehearse interrupt"
+      }
     }
   ],
   "superseded": [

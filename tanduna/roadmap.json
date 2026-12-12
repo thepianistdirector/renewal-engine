@@ -1,9 +1,9 @@
 {
-  "vision": "Give maintainers a small framework upgrade they can review locally. Show the changed lines, the requests that still match, a mistake the checks caught, the gaps and a tested way back.",
+  "vision": "Help maintainers retire a decades-old software estate one verified step at a time. Disconnect an old dependency in rehearsal, reconcile behavior and recover a failed stage without losing prior upgrades.",
   "horizons": [
     {
       "label": "12 months",
-      "summary": "Target for November 2027: maintainers can review routine JS, TS and Python upgrades in one repository.",
+      "summary": "In year one, prove a narrow upgrade, then replace a synthetic batch for a season with no unexplained differences. Keep the first upgrade when step two fails.",
       "goals": [
         "Reach v1.0 with more than 25 continuously mutation-tested recipes.",
         "Track 25 volunteer pilots and target over 70% accepted. Count open proposals in the denominator."
@@ -14,7 +14,8 @@
       "summary": "By late 2029, library authors could ship a recipe alongside each major release.",
       "goals": [
         "Target more than 200 tested migrations with community adapters for Go, Ruby and Java.",
-        "Explore an OpenRewrite bridge. Require rehearsed recovery before cross-service or schema work."
+        "Explore an OpenRewrite bridge. Require rehearsed recovery before cross-service or schema work.",
+        "Repeat staged migrations across languages, stores, repositories, interfaces and deployment models."
       ]
     },
     {
@@ -22,7 +23,17 @@
       "summary": "By late 2031, small teams and public services should be able to stay current with free local tooling.",
       "goals": [
         "Measure whether most opted-in projects stay within one major release.",
-        "Let authors test proposed changes against consented examples before release."
+        "Let authors test proposed changes against consented examples before release.",
+        "Keep community bridges for COBOL, legacy desktops, batch jobs, ERP and modern services executable with consented examples."
+      ]
+    },
+    {
+      "label": "10 years · 2036",
+      "summary": "A government or business should be able to retire an inherited system across hardware generations, languages, databases and platforms.",
+      "goals": [
+        "Compare architectures and rehearse compatibility windows and staged recovery.",
+        "Reconcile a full season and disclose intentional changes, unmeasured paths and interruption time.",
+        "Require operator evidence of retirement after the old system stays off."
       ]
     }
   ],
@@ -30,41 +41,45 @@
     {
       "label": "Q1 · Dec 2026–Feb 2027",
       "status": "now",
-      "theme": "Review one Express upgrade",
+      "theme": "Find the hidden dependency",
       "summary": "Replay eight core requests and edge cases, inspect the patch and rehearse rollback.",
       "goals": [
         "Target v0.1 in February. Reject 301 → 302 and flag a missing redirect test.",
-        "Start recipe authoring and five-fault checks by March 1."
+        "Start recipe authoring and five-fault checks by March 1.",
+        "Reject a wrong local suggestion. Restore behavior and inventory undocumented calls."
       ]
     },
     {
       "label": "Q2 · Mar–May 2027",
       "status": "next",
-      "theme": "Bring the same check to Python",
+      "theme": "Compare two ecosystems",
       "summary": "Try Pydantic v1 to v2, Zod 3 to 4 and ESLint 8 to 9 on pinned fixtures.",
       "goals": [
         "Target v0.2 with a caught fault per recipe and reviewable starter recordings.",
-        "Test offline containers and aim for five authorized pilot proposals."
+        "Test offline containers and aim for five authorized pilot proposals.",
+        "Compare outputs, errors and side effects across Node and Python from two clients."
       ]
     },
     {
       "label": "Q3 · Jun–Aug 2027",
       "status": "later",
-      "theme": "Judge the evidence",
+      "theme": "Replace a seasonal batch",
       "summary": "Compare 15 recipes by the faults they catch and the ones they miss.",
       "goals": [
         "Exercise at least ten mutations per recipe. Show escaped cases.",
-        "Target 25 consenting projects and report merged, declined and pending proposals separately."
+        "Target 25 consenting projects and report merged, declined and pending proposals separately.",
+        "After single-repository proof, switch reviewers offline, rehearse a season and keep the first upgrade after a second-step failure."
       ]
     },
     {
       "label": "Q4 · Sep–Nov 2027",
       "status": "later",
-      "theme": "Chain upgrades with checkpoints",
+      "theme": "Rehearse staged recovery",
       "summary": "Review multiple steps in one repository and undo a failed step.",
       "goals": [
         "Freeze the recipe and language interfaces for v1.0. Test more than 25 recipes continuously.",
-        "Map known end-of-life or vulnerable packages to tested paths or flag no coverage."
+        "Map known end-of-life or vulnerable packages to tested paths or flag no coverage.",
+        "After prerequisite approval, prototype multi-repository windows and interrupted schema recovery. Have an independent contributor add a tested bridge."
       ]
     }
   ]

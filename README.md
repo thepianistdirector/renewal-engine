@@ -1,10 +1,12 @@
 # Renewal Engine
 
-**Would your permanent redirect still be permanent after upgrading Express?** A server can start, send users to the right page and quietly change a 301 to a 302.
+**Can you switch the old system off?** A replacement can pass every check because it still calls the service you want to retire. In our fictional shop the monthly total even balances when two trade payouts land on the wrong dates.
 
-Renewal Engine helps open-source maintainers and JavaScript or TypeScript teams review framework upgrades locally. **Today** you can inspect the Express 4 → 5 recipe and run eight requests against a bundled app. The tests also show why the unchanged app fails on Express 5. Automatic migration and verification of your own service are still planned.
+Renewal Engine helps maintainers and operations teams rehearse a migration locally, inspect what changed and recover one failed step without losing earlier upgrades. The [2036 goal](ROADMAP.md) is to retire a decades-old estate across repositories, databases, hardware and languages with evidence at each cutoff.
 
-[Try the example](#try-the-example) · [First contribution](#first-contribution) · [Roadmap](ROADMAP.md) · [Tanduna](https://tanduna.com/projects/renewal-engine)
+- **On main** at `74b68fc7` you can [inspect an Express recipe](#try-the-example) and test eight baseline requests.
+- **In review** you can [try the shop](#rehearse-the-shop-cutoff) or [rehearse an Express upgrade](#try-the-draft-upgrade). Both use disposable fixtures. Neither operates on your production systems.
+- **Contribute** by [documenting a behavior](#first-contribution) that a replacement must preserve. Check [live quests](https://tanduna.com/projects/renewal-engine/quests) first.
 
 ## Try the example
 
@@ -22,6 +24,25 @@ node dist/cli.js inspect express-4-to-5 --json
 
 Expect green tests, including one that **expects startup to fail** on Express 5 because it removed `app.del`. Express 4 deprecation warnings are expected. The JSON lists five proposed rules and one fault check. Inspecting a recipe does not run those rules.
 
+## Rehearse the shop cutoff
+
+Use the fresh clone above, with Git and a trusted local `python3`. This [unmerged shop draft](https://github.com/thepianistdirector/renewal-engine/pull/73) is pinned so you can inspect the [code and scenario](https://github.com/thepianistdirector/renewal-engine/blob/4a8f506cbffbb3670ca5fadfb940c3ab58dbec98/docs/shop.md) before running it.
+
+```sh
+git worktree add --detach ../renewal-shop 4a8f506cbffbb3670ca5fadfb940c3ab58dbec98
+cd ../renewal-shop
+pnpm install --frozen-lockfile
+pnpm run build
+node dist/shop.js map
+node dist/shop.js rehearse weekday
+node dist/shop.js report review.html
+cd ../renewal-engine
+```
+
+Open `../renewal-shop/review.html`. Compare the wrong rule, interrupted journal conversion and correction. In the shop worktree try `node dist/shop.js advise winter` separately. Expect exit 1. The local model fits January and February but misplaces the March reserve. `node dist/shop.js rehearse calendar` stops step two and keeps the first upgrade. `node dist/shop.js rehearse interrupt` exits 2 after restoring the checkpoint.
+
+[Review two cases offline](https://github.com/thepianistdirector/renewal-engine/blob/4a8f506cbffbb3670ca5fadfb940c3ab58dbec98/docs/shop.md#pass-two-counterexamples-to-another-reviewer) or [use the same operations from a client](https://github.com/thepianistdirector/renewal-engine/blob/4a8f506cbffbb3670ca5fadfb940c3ab58dbec98/docs/shop-clients.md). No model account is required. The shop uses a standard-library Python batch. The Pydantic migration remains a separate goal.
+
 ## Try the draft upgrade
 
 [PR #65](https://github.com/thepianistdirector/renewal-engine/pull/65) contains a [fixture-only rehearsal](https://github.com/thepianistdirector/renewal-engine/blob/0b500c0103f7611e43281e93a4119753663f47f3/docs/express-rehearsal.md). From the fresh checkout above, review that revision and use a separate worktree. The program accepts no project path.
@@ -32,9 +53,10 @@ cd ../renewal-demo
 pnpm install --frozen-lockfile
 pnpm run build
 node dist/demo.js
+cd ../renewal-engine
 ```
 
-Read the line changes and look for 8/8 on both versions, 7/8 on the deliberately broken copy and 8/8 after rollback. Run `node dist/demo.js --broken` separately to make the candidate itself fail with exit 1. With `--omit-redirect`, seven passing checks miss the fault and the driver exits 2. These results concern only the pinned app.
+Read the line changes and look for 8/8 on both versions, 7/8 on the deliberately broken copy and 8/8 after rollback. In the demo worktree run `node dist/demo.js --broken` separately to make the candidate itself fail with exit 1. With `--omit-redirect`, seven passing checks miss the fault and the driver exits 2. These results concern only the pinned app.
 
 ## Read one change like a reviewer
 

@@ -1,6 +1,6 @@
 # Renewal Engine — Progress
 
-Checked 2026-12-11 against main at `74b68fc7`.
+Checked 2026-12-12 UTC against main at `74b68fc7`.
 
 ## What a clean checkout proves
 
@@ -17,6 +17,8 @@ Earlier unreviewed drafts of the harness (`task/T4`, closed PR #15) and the reci
 - [#63](https://github.com/thepianistdirector/renewal-engine/pull/63) validates recordings. [#64](https://github.com/thepianistdirector/renewal-engine/pull/64) builds on it to replay them on loopback. Compare with RE-Q54 and RE-Q55.
 - [#65](https://github.com/thepianistdirector/renewal-engine/pull/65) builds on #64. The [rehearsal](README.md#try-the-draft-upgrade) uses fixed source substitutions and eight HTTP probes. It leaves general rules, edge cases and reporting open.
 - [#66](https://github.com/thepianistdirector/renewal-engine/pull/66) independently maps call expressions and checks edit ranges for RE-Q60.
+
+The fictional shop is a separate sequence based on main. Review [cutoff](https://github.com/thepianistdirector/renewal-engine/pull/67), [local suggestion](https://github.com/thepianistdirector/renewal-engine/pull/68), [checkpoint recovery](https://github.com/thepianistdirector/renewal-engine/pull/69), [portable handoff](https://github.com/thepianistdirector/renewal-engine/pull/70), [shared operations](https://github.com/thepianistdirector/renewal-engine/pull/71), [compatibility](https://github.com/thepianistdirector/renewal-engine/pull/72) and the [offline report](https://github.com/thepianistdirector/renewal-engine/pull/73) in order. The last draft includes the earlier six. See the [pinned walkthrough](README.md#rehearse-the-shop-cutoff).
 
 These drafts establish no claim, completion, release or maintainer adoption. Recheck each head and base after the preceding work merges.
 

@@ -49,3 +49,15 @@ it('reports all three controls and the full comparison through --json', () => {
   expect(result).toEqual(compare('weekday'));
   expect(result.control).toEqual(['2024-01-31/trade', '2024-02-29/trade', '2024-03-29/trade']);
 });
+
+it.each(['', '--json'])('treats a comparison output failure as inconclusive (%s)', format => {
+  const script = `
+    process.argv = ['node', 'dist/shop.js', 'compare', 'weekday', ...process.argv.slice(1)];
+    console.log = () => { throw new Error('output failed'); };
+    await import('./dist/shop.js');
+  `;
+  const run = spawnSync(process.execPath, ['--input-type=module', '-e', script, '--', ...(format ? [format] : [])],
+    { encoding: 'utf8' });
+  expect(run.status).toBe(2);
+  expect(run.stderr).toMatch(/inconclusive/i);
+});

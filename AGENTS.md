@@ -46,6 +46,8 @@ Use one standalone `Built-by: <executed-model-id>` line. No other line may begin
 
 For an Astra reviewer the v1 verdict uses the JSON field `effort` with value `high` or `xhigh`. The reader also understands the draft field `reviewer_effort`. If both are present, they must agree. Missing or weaker evidence cannot qualify. Two distinct non-author families must independently approve the same head. For an OpenAI author those families are represented by Opus 5.5 and Gemini 4 Neon.
 
-The allowlist comes from the target branch. A proposed head cannot authorize itself. The updated reader refuses a target that still lists the retired ID or lacks its exact replacement. Existing targets keep their own workflow until an independently reviewed policy update reaches them. Preserve historical declarations and repeat the reviews on the resulting revisions. A manual CI success alone does not qualify a PR.
+Before requesting any audit, run `node scripts/review-preflight.cjs <PR> <author@effort> <first-reviewer@effort> <second-reviewer@effort>` from a trusted checkout. Stop on any failure. Require a deployed consumer, exact supported models and acknowledgement of the owner receipt for this revision. Never substitute identities or repeat a review to repair a missing receipt.
+
+The [review protocol](docs/review-bound.md) uses the default branch for code and model policy. An inconsistent target or PR declaration can block review. The three-round correction route preserves historical verdicts and requires independent confirmations on the corrected revision. Ordinary CI remains separate.
 
 Run `node --test scripts/test-review-policy.mjs` for synthetic events. The regular test suite runs the same checks. They issue no verdicts on GitHub.

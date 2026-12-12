@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { expect, it } from 'vitest';
+import { expect, it, onTestFinished } from 'vitest';
 import { loadSuite, parseSuite } from '../src/harness/suite.js';
 
 const sample = {
@@ -43,3 +43,21 @@ it('rejects unsafe JSON integers before adjacent values can compare equal', () =
   const expected = { ...sample.expected, bodyType: 'json', body: [{ id: 9007199254740992 }] };
   expect(() => parseSuite({ ...suite, cases: [{ ...sample, expected }] })).toThrow('cases[0].expected.body');
 });
+
+it.each(['1.0000000000000001', '1e-400', '0.10000000000000001', 'invalid byte', 'BOM'])(
+  'refuses lossy recording input: %s', async token => {
+    const { mkdtempSync, rmSync, writeFileSync } = await import('node:fs');
+    const { tmpdir } = await import('node:os');
+    const dir = mkdtempSync(tmpdir() + '/suite-');
+    onTestFinished(() => rmSync(dir, { recursive: true }));
+    const expected = { ...sample.expected, bodyType: 'json', body: ['MARK'] };
+    const raw = JSON.stringify({ ...suite, cases: [{ ...sample, expected }] });
+    const file = dir + '/recording';
+    writeFileSync(file, raw.replace('"MARK"', '1.00e-1'));
+    expect(loadSuite(file).cases[0]!.expected.body).toEqual([0.1]);
+    const bytes = Buffer.from(token === 'BOM' ? '\uFEFF' + raw
+      : token === 'invalid byte' ? raw : raw.replace('"MARK"', token));
+    if (token === 'invalid byte') bytes[bytes.indexOf('MARK')] = 255;
+    writeFileSync(file, bytes);
+    expect(() => loadSuite(file)).toThrow(/invalid JSON/);
+  });

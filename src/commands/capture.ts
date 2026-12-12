@@ -1,4 +1,4 @@
-import { openSync, closeSync, writeFileSync } from 'node:fs';
+import { openSync, closeSync, writeFileSync, fstatSync, lstatSync, unlinkSync } from 'node:fs';
 import type { CliResult } from '../cli.js';
 import { checkOrigin, replaySuite } from '../harness/replay.js';
 import { loadSuite } from '../harness/suite.js';
@@ -49,6 +49,17 @@ export async function capture(args: string[]): Promise<CliResult> {
     if (fd !== undefined) writeFileSync(fd, JSON.stringify(results, null, 2) + '\n');
     return { exitCode: results.some(r => r.mismatches.length) ? 1 : 0, stdout, stderr: '' };
   } catch {
+    if (output && fd !== undefined) {
+      try {
+        const reserved = fstatSync(fd, { bigint: true });
+        const current = lstatSync(output, { bigint: true });
+        if (current.size === 0n && current.ino === reserved.ino && current.dev === reserved.dev) {
+          unlinkSync(output);
+        }
+      } catch {
+        // Preserve the original error if the path disappeared or cleanup failed.
+      }
+    }
     return { ...usage(stdout ? 'Replay finished but the report is incomplete.' : 'Replay failed.'), stdout };
   } finally {
     if (fd !== undefined) closeSync(fd);

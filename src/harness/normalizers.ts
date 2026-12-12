@@ -5,7 +5,7 @@ function invalid(kind: string): never {
 }
 
 function cleanPort(text: string): string {
-  const cleaned = text.replace(/((?:^|\s)(?:https?:\/\/)?)(127\.0\.0\.1|localhost):(\d+)(?=$|[\s/?#])/g,
+  const cleaned = text.replace(/((?:^|\s)(?:https?:\/\/)?|["'(<=>]https?:\/\/)(127\.0\.0\.1|localhost):(\d+)(?=$|[\s/?#"'<>)])/g,
     (_, prefix, host, port) => {
       if (Number(port) < 1 || Number(port) > 65535) invalid('port');
       return prefix + host + ':<port>';
@@ -59,12 +59,28 @@ export function normalize(input: Observation, rules: readonly Rule[]): Observati
 
   // A server can echo the same secret elsewhere. Fail closed on unsafe keys or collisions.
   if (!targets.size) return { ...input, headers, body };
-  const secrets = [...targets].sort((a, b) => b.length - a.length);
+  const secrets = [...targets];
   if (secrets.some(s => input.bodyType.includes(s))) invalid('secret');
   function scrub(value: unknown): unknown {
     if (typeof value === 'string') {
-      let out = value;
-      for (const secret of secrets) out = out.replaceAll(secret, '<redacted>');
+      // Find every interval before replacing any text. A replacement can hide
+      // the start of another match and leak its suffix (abcd + cdef).
+      let ends: Uint32Array | undefined;
+      for (const secret of secrets) {
+        for (let i = value.indexOf(secret); i >= 0; i = value.indexOf(secret, i + 1)) {
+          ends ??= new Uint32Array(value.length);
+          ends[i] = Math.max(ends[i]!, i + secret.length);
+        }
+      }
+      if (!ends) return value;
+      let out = '';
+      let cursor = 0;
+      for (let i = 0; i < ends.length; i++) {
+        if (!ends[i]) continue;
+        if (i >= cursor) out += value.slice(cursor, i) + '<redacted>';
+        cursor = Math.max(cursor, ends[i]!);
+      }
+      out += value.slice(cursor);
       if (secrets.some(s => out.includes(s))) invalid('secret');
       return out;
     }

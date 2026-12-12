@@ -24,10 +24,11 @@ Expect green tests, including one that **expects startup to fail** on Express 5 
 
 ## Try the draft upgrade
 
-[PR #65](https://github.com/thepianistdirector/renewal-engine/pull/65) contains a [fixture-only rehearsal](https://github.com/thepianistdirector/renewal-engine/blob/0b500c0103f7611e43281e93a4119753663f47f3/docs/express-rehearsal.md). From the fresh checkout above, review that revision and use a separate worktree. The program accepts no project path.
+[PR #65](https://github.com/thepianistdirector/renewal-engine/pull/65) contains a [fixture-only rehearsal](https://github.com/thepianistdirector/renewal-engine/blob/634bff01569bf5c939d6af498ef9005161cfa790/docs/express-rehearsal.md). From the fresh checkout above, review that revision and use a separate worktree. The program accepts no project path.
 
 ```sh
-git worktree add --detach ../renewal-demo 0b500c0103f7611e43281e93a4119753663f47f3
+git fetch --no-tags origin refs/pull/65/head &&
+  git worktree add --detach ../renewal-demo 634bff01569bf5c939d6af498ef9005161cfa790 || exit 1
 cd ../renewal-demo
 pnpm install --frozen-lockfile
 pnpm run build

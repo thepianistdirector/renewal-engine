@@ -89,6 +89,17 @@ jobs:
               return;
             }
 
+            // Effort is a separate declaration, never an alias or a model ID suffix.
+            const astra = 'gpt-6.3-astra';
+            const highEnough = level => level === 'high' || level === 'xhigh';
+            if (builtBy === astra) {
+              const efforts = [...body.matchAll(/^Build-effort:[ \t]*([^\r\n]*)/gm)];
+              if (efforts.length !== 1 || !highEnough(efforts[0][1].trim())) {
+                await reportStatus('failure', 'Astra requires a single Build-effort of high or xhigh');
+                return;
+              }
+            }
+
             const comments = await github.paginate(github.rest.issues.listComments, {
               owner,
               repo,
@@ -114,7 +125,8 @@ jobs:
               if (rec.author_model !== builtBy) continue;
               const reviewerFamily = lookupFamily(allowlist, rec.reviewer_model);
               if (!reviewerFamily || reviewerFamily === authorFamily) continue;
-              if (rec.verdict === 'APPROVE') {
+              const eligibleEffort = rec.reviewer_model !== astra || highEnough(rec.reviewer_effort);
+              if (rec.verdict === 'APPROVE' && eligibleEffort) {
                 approvedFamilies.set(reviewerFamily, rec.reviewer_model);
               } else {
                 approvedFamilies.delete(reviewerFamily);

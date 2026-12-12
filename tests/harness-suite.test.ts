@@ -34,3 +34,12 @@ it.each([
 ])('rejects %j at %s', (patch, path) => {
   expect(() => parseSuite({ ...suite, ...patch })).toThrow(path);
 });
+
+it.each(["/search?q='x'", '/a/./b', '/x?', '/{id}'])('rejects a rewritten path %s at load', path => {
+  expect(() => parseSuite({ ...suite, cases: [{ ...sample, path }] })).toThrow('cases[0].path');
+});
+
+it('rejects unsafe JSON integers before adjacent values can compare equal', () => {
+  const expected = { ...sample.expected, bodyType: 'json', body: [{ id: 9007199254740992 }] };
+  expect(() => parseSuite({ ...suite, cases: [{ ...sample, expected }] })).toThrow('cases[0].expected.body');
+});

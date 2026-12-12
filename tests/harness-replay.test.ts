@@ -43,6 +43,42 @@ it('fails closed on bad cleaners and hides payloads of sensitive cases', async (
     { ...sample, id: 'missing', normalizers: [{ kind: 'iso', field: 'stamp' }] },
   ] });
   expect(result[0]!.mismatches.find(m => m.field === 'body')?.actual).toBe('<hidden>');
-  expect(result[1]!.mismatches[0]?.field).toBe('normalization');
+  expect(result[1]!.mismatches.map(m => m.field)).toEqual(['status', 'headers.location', 'normalization']);
   expect(JSON.stringify(result)).not.toContain('private-value');
+});
+
+async function observe(headers: Record<string, string | string[]>, body: string, item: RecordedCase, status = 200) {
+  const server = createServer((_, res) => { res.writeHead(status, headers); res.end(body); }).listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  try {
+    const origin = 'http://127.0.0.1:' + (server.address() as AddressInfo).port;
+    const [result] = await replaySuite(origin, { ...suite, cases: [item] });
+    return result!.mismatches;
+  } finally { server.closeAllConnections(); server.close(); }
+}
+
+it('refuses repeated selected cookies even if the last value matches', async () => {
+  const item = { ...sample, expected: { ...sample.expected, status: 200, headers: { 'Set-Cookie': 'b=2' }, body: {} } };
+  expect(await observe({ 'Set-Cookie': 'b=2' }, '{}', item)).toEqual([]);
+  for (const cookie of ['a=1', 'a=changed']) {
+    expect(await observe({ 'Set-Cookie': [cookie, 'b=2'] }, '{}', item))
+      .toMatchObject([{ field: 'headers.set-cookie', actual: 'failed' }]);
+  }
+});
+
+it('refuses unsafe response integers even when already rounded in a programmatic suite', async () => {
+  const item = { ...sample, expected: { ...sample.expected, status: 200, headers: {}, body: { id: 9007199254740992 } } };
+  expect(await observe({}, '{"id":9007199254740993}', item)).toMatchObject([{ field: 'body', actual: 'failed' }]);
+});
+
+it('keeps known status and headers on decoding or normalization failure', async () => {
+  const item = { ...sample, expected: { ...sample.expected, status: 200 } };
+  const headers = { Location: '/oops' };
+  expect(await observe(headers, '<html>', item, 500)).toMatchObject([
+    { field: 'status', actual: 500 }, { field: 'headers.location', actual: '/oops' }, { field: 'body', actual: 'failed' },
+  ]);
+  const hidden = await observe(headers, '{}', { ...item, normalizers: [{ kind: 'secret', header: 'x-token' }] }, 500);
+  expect(hidden).toMatchObject([{ field: 'status', actual: 500 },
+    { field: 'headers.location', actual: '<hidden>' }, { field: 'normalization' }]);
+  expect(JSON.stringify(hidden)).not.toContain('oops');
 });

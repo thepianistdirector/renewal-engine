@@ -30,3 +30,24 @@ it.each([
   }
   expect(readFileSync(source)).toEqual(before);
 }, 15000);
+
+it('treats a stalled candidate as missing evidence and still verifies rollback', () => {
+  // Redirect only the candidate health probe to an unresponsive local fixture.
+  const script = `
+    import { createServer } from 'node:http';
+    import { once } from 'node:events';
+    const stall = createServer(() => {}).listen(0, '127.0.0.1');
+    await once(stall, 'listening');
+    const send = globalThis.fetch;
+    let health = 0;
+    globalThis.fetch = (url, options) => send(
+      url.pathname === '/health' && ++health === 2 ? 'http://127.0.0.1:' + stall.address().port : url, options);
+    try { await import('./dist/demo.js'); }
+    finally { stall.closeAllConnections(); stall.close(); }
+  `;
+  const run = spawnSync(process.execPath, ['--input-type=module', '-e', script], { encoding: 'utf8', timeout: 15000 });
+  expect(run.status, run.stdout).toBe(2);
+  expect(run.stdout).toContain('INCONCLUSIVE: Candidate health timeout');
+  expect(run.stdout).not.toContain('REGRESSION health');
+  expect(run.stdout).toContain('Rollback 4.21.2: 8/8');
+}, 18000);

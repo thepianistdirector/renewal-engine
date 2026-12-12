@@ -137,6 +137,8 @@ async function rehearse(mode: string) {
     const measured = mode === '--omit-redirect'
       ? { ...suite, cases: suite.cases.filter(c => c.id !== 'redirect') } : suite;
     const differences = await run(dir, 'Candidate', '5.1.0', measured);
+    const incomplete = differences.find(d => d.incomplete);
+    if (incomplete) throw new Error('Candidate ' + incomplete.id + ' ' + incomplete.field);
     for (const d of differences) {
       console.log(`REGRESSION ${d.id} ${d.field} ${d.expected} -> ${d.actual}`);
     }

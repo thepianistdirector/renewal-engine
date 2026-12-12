@@ -1,4 +1,4 @@
-import { writeFileSync } from 'node:fs';
+import { openSync, closeSync, writeFileSync } from 'node:fs';
 import type { CliResult } from '../cli.js';
 import { checkOrigin, replaySuite } from '../harness/replay.js';
 import { loadSuite } from '../harness/suite.js';
@@ -32,17 +32,25 @@ export async function capture(args: string[]): Promise<CliResult> {
     if (e instanceof Error && !('code' in e)) return usage('Invalid suite: ' + e.message);
     return usage('Could not read suite file');
   }
-  const results = await replaySuite(url, suite);
   const output = options.get('--out');
-  if (output) {
-    try {
-      writeFileSync(output, JSON.stringify(results, null, 2) + '\n', { flag: 'wx', mode: 0o600 });
-    } catch {
-      return usage('Replay finished but could not create report. Use a new writable path.');
-    }
+  let fd: number | undefined;
+  try {
+    if (output) fd = openSync(output, 'wx', 0o600);
+  } catch {
+    return usage('Could not create report. Use a new writable path.');
   }
-  const lines = results.map(({ id, mismatches }) => mismatches.length
-    ? 'FAIL ' + id + ' ' + mismatches.map(m => m.field).join(', ')
-    : 'PASS ' + id);
-  return { exitCode: results.some(r => r.mismatches.length) ? 1 : 0, stdout: lines.join('\n') + '\n', stderr: '' };
+
+  let stdout = '';
+  try {
+    const results = await replaySuite(url, suite);
+    stdout = results.map(({ id, mismatches }) => mismatches.length
+      ? 'FAIL ' + id + ' ' + mismatches.map(m => m.field).join(', ')
+      : 'PASS ' + id).join('\n') + '\n';
+    if (fd !== undefined) writeFileSync(fd, JSON.stringify(results, null, 2) + '\n');
+    return { exitCode: results.some(r => r.mismatches.length) ? 1 : 0, stdout, stderr: '' };
+  } catch {
+    return { ...usage(stdout ? 'Replay finished but the report is incomplete.' : 'Replay failed.'), stdout };
+  } finally {
+    if (fd !== undefined) closeSync(fd);
+  }
 }

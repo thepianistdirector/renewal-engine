@@ -107,6 +107,17 @@ export function rehearse(mode: Mode) {
     const partialRows = mode === 'interrupt' ? 17 : 0;
     let diffs: ReturnType<typeof differences> = [];
     let probes: string[] = [];
+    function verify(independent: boolean) {
+      const replay = run();
+      if (differences(replay).length) throw new Error('Final replay mismatch');
+      const check = inspectJournal(entries, decode(read('journal'), independent ? 2 : 1));
+      const after = hashes(!independent);
+      if (after.input !== checkpoint.input) throw new Error('Lost first upgrade');
+      if (!independent && !isDeepStrictEqual(after, checkpoint)) throw new Error('Recovery replay changed files');
+      return { replay, check, after };
+    }
+
+    let verified: ReturnType<typeof verify> | undefined;
     let committed = false;
     try {
       unlinkSync(join(dir, 'book'));
@@ -125,18 +136,19 @@ export function rehearse(mode: Mode) {
         diffs = differences(candidate);
         if (!diffs.length) {
           inspectJournal(postings(candidate.receipts), decode(read('journal'), 2));
+          verified = verify(true);
           committed = true;
         }
       }
     } finally {
-      if (!committed) restore();
+      if (!committed) {
+        restore();
+        // A one-off batch failure still requires recovery evidence before it propagates.
+        verified = verify(false);
+      }
     }
-
-    const replay = run();
-    if (differences(replay).length) throw new Error('Final replay mismatch');
-    const check = inspectJournal(entries, decode(read('journal'), committed ? 2 : 1));
-    const after = hashes(!committed);
-    if (after.input !== checkpoint.input) throw new Error('Lost first upgrade');
+    if (!verified) throw new Error('Missing final verification');
+    const { replay, check, after } = verified;
     return {
       fixture: 'shop/1', mode, runtime: { python: replay.python, node: process.version },
       decision: committed ? 'matched' : partialRows ? 'interrupted' : 'blocked',

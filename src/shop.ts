@@ -3,6 +3,13 @@ import { rehearse } from './shop/checkpoint.js';
 import { advise, dependencyMap } from './shop/adviser.js';
 import { compare, rules, type Rule } from './shop/settlement.js';
 
+function attempt(run: () => void) {
+  try { run(); } catch {
+    console.error('Inconclusive: could not complete shop analysis');
+    process.exitCode = 2;
+  }
+}
+
 const [operation, value, format, ...extra] = process.argv.slice(2);
 if (operation === 'rehearse' && (value === 'calendar' || value === 'weekday' || value === 'interrupt')
     && format === undefined) {
@@ -15,11 +22,13 @@ if (operation === 'rehearse' && (value === 'calendar' || value === 'weekday' || 
     process.exitCode = 2;
   }
 } else if (operation === 'map' && value === undefined) {
-  console.log(JSON.stringify(dependencyMap(), null, 2));
+  attempt(() => console.log(JSON.stringify(dependencyMap(), null, 2)));
 } else if (operation === 'advise' && (value === 'winter' || value === 'reviewed') && format === undefined) {
-  const plan = advise(value);
-  console.log(JSON.stringify(plan, null, 2));
-  process.exitCode = plan.decision === 'matched' ? 0 : plan.decision === 'blocked' ? 1 : 2;
+  attempt(() => {
+    const plan = advise(value);
+    console.log(JSON.stringify(plan, null, 2));
+    process.exitCode = plan.decision === 'matched' ? 0 : plan.decision === 'blocked' ? 1 : 2;
+  });
 } else if (operation === 'compare' && rules.includes(value as Rule) && !extra.length
     && (format === undefined || format === '--json')) {
   const result = compare(value as Rule);

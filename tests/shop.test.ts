@@ -41,3 +41,11 @@ it('prints the failing transaction, exact field, outcome and limits from the bui
     if (code !== 2) expect(run.stdout).toContain('Unmeasured');
   }
 });
+
+it('reports all three controls and the full comparison through --json', () => {
+  const run = spawnSync(process.execPath, ['dist/shop.js', 'compare', 'weekday', '--json'], { encoding: 'utf8' });
+  expect(run.status).toBe(0);
+  const result = JSON.parse(run.stdout);
+  expect(result).toEqual(compare('weekday'));
+  expect(result.control).toEqual(['2024-01-31/trade', '2024-02-29/trade', '2024-03-29/trade']);
+});

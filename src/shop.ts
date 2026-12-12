@@ -1,8 +1,7 @@
 #!/usr/bin/env node
 import { localFiles } from './shop/files.js';
-import { rehearse } from './shop/checkpoint.js';
-import { advise, dependencyMap } from './shop/adviser.js';
-import { compare, rules, type Rule } from './shop/settlement.js';
+import { invoke } from './shop/operations.js';
+import { rules, type Rule } from './shop/settlement.js';
 
 const [operation, value, format, ...extra] = process.argv.slice(2);
 if (operation && ['init', 'export', 'preview', 'accept', 'check'].includes(operation)) {
@@ -15,7 +14,8 @@ if (operation && ['init', 'export', 'preview', 'accept', 'check'].includes(opera
 } else if (operation === 'rehearse' && (value === 'calendar' || value === 'weekday' || value === 'interrupt')
     && format === undefined) {
   try {
-    const report = rehearse(value);
+    const report = invoke('recovery.rehearse', { mode: value });
+    if (!('stoppedAt' in report)) throw new Error('Unexpected rehearsal result');
     console.log(JSON.stringify(report, null, 2));
     process.exitCode = report.decision === 'matched' ? 0 : report.decision === 'blocked' ? 1 : 2;
   } catch (error) {
@@ -23,14 +23,16 @@ if (operation && ['init', 'export', 'preview', 'accept', 'check'].includes(opera
     process.exitCode = 2;
   }
 } else if (operation === 'map' && value === undefined) {
-  console.log(JSON.stringify(dependencyMap(), null, 2));
+  console.log(JSON.stringify(invoke('estate.map', {}), null, 2));
 } else if (operation === 'advise' && (value === 'winter' || value === 'reviewed') && format === undefined) {
-  const plan = advise(value);
+  const plan = invoke('migration.plan', { mode: value });
+  if (!('proposal' in plan)) throw new Error('Unexpected plan');
   console.log(JSON.stringify(plan, null, 2));
   process.exitCode = plan.decision === 'matched' ? 0 : plan.decision === 'blocked' ? 1 : 2;
 } else if (operation === 'compare' && rules.includes(value as Rule) && !extra.length
     && (format === undefined || format === '--json')) {
-  const result = compare(value as Rule);
+  const result = invoke('behavior.compare', { rule: value });
+  if (!('cutoff' in result)) throw new Error('Unexpected comparison');
   if (format) console.log(JSON.stringify(result, null, 2));
   else {
     console.log(`Shop Q1 2024 | ${result.rule} | ${result.cases} transactions`);

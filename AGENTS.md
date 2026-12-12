@@ -39,3 +39,15 @@ Follow `.agents/skills/renewal-engine-validation/SKILL.md` for all implementatio
 - **Security & privacy:** Never commit secrets, tokens, or private repository data. No paid APIs, purchases, or external publications without explicit owner approval.
 - **Cross-family review (`review-bound`):** Every PR authored by an autonomous agent includes `Built-by: <executed-model-id>` in the PR body and requires `APPROVE` verdicts from two distinct non-author model families bound to the current head SHA, plus green CI.
 - **State files:** Keep `PROGRESS.md` and `BLOCKERS.md` accurate in the repository. Track milestone work in GitHub issues and `tanduna/quests.json`.
+
+## Review evidence for this policy revision
+
+Use one standalone `Built-by: <executed-model-id>` line. No other line may begin with the word `Built-by`, even in prose, with indentation or with different capitalization. The same prefix rule applies to `Build-effort` for Astra authors. The current OpenAI ID is `gpt-6.3-astra`. An Astra author also needs one `Build-effort: high` or `Build-effort: xhigh` line backed by the actual run. Do not relabel a different or unknown model. Historical PRs supply no evidence that a producer emits this new author line. Verify producer support before relying on it.
+
+For an Astra reviewer the v1 verdict uses the JSON field `effort` with value `high` or `xhigh`. The reader also understands the draft field `reviewer_effort`. If both are present, they must agree. Missing or weaker evidence cannot qualify. Two distinct non-author families must independently approve the same head. For an OpenAI author those families are represented by Opus 5.5 and Gemini 4 Neon.
+
+Before requesting any audit, run `node scripts/review-preflight.cjs <PR> <author@effort> <first-reviewer@effort> <second-reviewer@effort>` from a trusted checkout. Stop on any failure. Require a deployed consumer, exact supported models and acknowledgement of the owner receipt for this revision. Never substitute identities or repeat a review to repair a missing receipt.
+
+The [review protocol](docs/review-bound.md) uses the default branch for code and model policy. An inconsistent target or PR declaration can block review. The three-round correction route preserves historical verdicts and requires independent confirmations on the corrected revision. Ordinary CI remains separate.
+
+Run `node --test scripts/test-review-policy.mjs` for synthetic events. The regular test suite runs the same checks. They issue no verdicts on GitHub.

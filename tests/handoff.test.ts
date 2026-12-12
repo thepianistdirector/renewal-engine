@@ -2,7 +2,9 @@ import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'n
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
+import { localFiles } from '../src/shop/files.js';
+import * as settlement from '../src/shop/settlement.js';
 import { packet, preview, newPolicy } from '../src/shop/handoff.js';
 
 const selected = ['2024-03-29/trade', '2024-03-31/trade'];
@@ -100,4 +102,23 @@ it('refuses option-like destinations before creating a policy, packet or correct
     cli('accept', 'base', 'reply', reviewId, '-o')]).toEqual([2, 2, 2]);
   expect(readdirSync(dir).sort()).toEqual(['base', 'reply']);
   expect(cli('init', './-policy')).toBe(0);
+});
+
+it('keeps an inconclusive full-season preview distinct from a regression on preview and accept', ({ onTestFinished }) => {
+  const dir = mkdtempSync(join(tmpdir(), 'inconclusive-'));
+  onTestFinished(() => { vi.restoreAllMocks(); rmSync(dir, { recursive: true }); });
+  const file = join(dir, 'policy');
+  const proposal = join(dir, 'proposal');
+  const reply = { ...packet(base, selected).proposal, rule: 'weekday' };
+  writeFileSync(file, base);
+  writeFileSync(proposal, JSON.stringify(reply));
+  const full = settlement.compare('weekday');
+  expect(full.cases).toBe(185);
+  vi.spyOn(settlement, 'compare').mockReturnValue({ ...full, decision: 'inconclusive', control: full.control.slice(0, 1) });
+  vi.spyOn(console, 'log').mockImplementation(() => {});
+  const { reviewId } = preview(base, reply);
+  expect([localFiles(['preview', file, proposal]),
+    localFiles(['accept', file, proposal, reviewId, join(dir, 'new')])]).toEqual([2, 2]);
+  expect(readdirSync(dir).sort()).toEqual(['policy', 'proposal']);
+  expect(readFileSync(file, 'utf8')).toBe(base);
 });

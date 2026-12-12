@@ -106,3 +106,14 @@ it('normalizes a secret echo before reporting a partial observation', async () =
   expect(result.map(m => m.field)).toEqual(['status', 'body']);
   expect(JSON.stringify(result)).not.toContain('sensitive-token');
 });
+
+it('reports changed path digits alongside a genuine dynamic loopback authority', async () => {
+  const body = (path: string, port: string) =>
+    'https://example.org/assets/key=http://localhost:' + path + '/logo "http://localhost:' + port + '/"';
+  const item: RecordedCase = { ...sample, normalizers: [{ kind: 'port' }],
+    expected: { status: 200, headers: {}, bodyType: 'text', body: body('1234', '<port>') } };
+  expect(await observe({}, body('1234', '7890'), item)).toEqual([]);
+  expect(await observe({}, body('5678', '7890'), item)).toMatchObject([
+    { field: 'body', expected: body('1234', '<port>'), actual: body('5678', '<port>') },
+  ]);
+});

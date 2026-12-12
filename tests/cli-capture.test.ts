@@ -3,7 +3,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'no
 import { tmpdir } from 'node:os';
 import { once } from 'node:events';
 import type { AddressInfo } from 'node:net';
-import type { Server } from 'node:http';
+import { createServer, type Server } from 'node:http';
 import { expect, it, vi } from 'vitest';
 import { createApp } from '../fixtures/express-4-to-5/app.mjs';
 import express4 from 'express4';
@@ -98,4 +98,25 @@ it('removes only its own empty reservation if replay fails', async ({ onTestFini
   });
   expect((await capture(args)).exitCode).toBe(2);
   expect(existsSync(out)).toBe(true);
+});
+
+it('compares signed JSON zero consistently from recording file through report', async ({ onTestFinished }) => {
+  const { capture } = await import('../src/commands/capture.js');
+  const dir = mkdtempSync(tmpdir() + '/zero-');
+  const file = dir + '/recording';
+  const server = createServer((req, res) => res.end(req.url === '/negative' ? '{"amount":-0}' : '{"amount":0}'))
+    .listen(0, '127.0.0.1');
+  onTestFinished(() => { server.close(); rmSync(dir, { recursive: true }); });
+  await once(server, 'listening');
+  const url = 'http://127.0.0.1:' + (server.address() as AddressInfo).port;
+  const cases = ['negative', 'positive'].map(id => ({
+    id, description: 'Zero amount', method: 'GET', path: '/' + id,
+    expected: { status: 200, headers: {}, bodyType: 'json', body: { amount: id === 'negative' ? 0 : 'minus' } },
+  }));
+  writeFileSync(file, JSON.stringify({ schemaVersion: 1, recipeId: 'demo', capturedFrom: 'demo@1.0.0', cases })
+    .replace('"minus"', '-0'));
+  const out = dir + '/report';
+  const result = await capture(['--suite', file, '--url', url, '--out', out]);
+  expect(result.exitCode).toBe(0);
+  expect(JSON.parse(readFileSync(out, 'utf8'))).toEqual(cases.map(({ id }) => ({ id, mismatches: [] })));
 });

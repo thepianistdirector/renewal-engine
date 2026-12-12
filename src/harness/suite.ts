@@ -154,6 +154,8 @@ export function parseJsonText(input: string): unknown {
   return JSON.parse(input, (_key: string, value: unknown, context?: { source?: string }) => {
     if (typeof value === 'number') {
       check(Number.isFinite(value) && !!context?.source && decimal(context.source) === decimal(String(value)), '$');
+      // JSON reports serialize both signs as zero. Check precision before canonicalizing.
+      if (value === 0) return 0;
     }
     return value;
   });

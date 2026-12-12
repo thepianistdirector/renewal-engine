@@ -1,11 +1,12 @@
 import { isDeepStrictEqual } from 'node:util';
 import { normalize } from './normalizers.js';
-import type { Observation, RecordedCase, Suite } from './suite.js';
+import { checkJsonNumbers, type Observation, type RecordedCase, type Suite } from './suite.js';
 
 export interface Mismatch {
   field: string;
   expected: unknown;
   actual: unknown;
+  incomplete?: true;
 }
 
 export interface CaseResult {
@@ -19,7 +20,7 @@ export function checkOrigin(url: string) {
   }
 }
 
-function compare(item: RecordedCase, actual: Observation) {
+function compare(item: RecordedCase, actual: Observation, partial = false, repeated = false) {
   const expected = item.expected;
   const mismatches: Mismatch[] = [];
   const sensitive = item.normalizers?.some(rule => rule.kind === 'secret');
@@ -32,15 +33,19 @@ function compare(item: RecordedCase, actual: Observation) {
   check('status', expected.status, actual.status);
   for (const [key, value] of Object.entries(expected.headers)) {
     const name = key.toLowerCase();
-    check('headers.' + name, value, actual.headers[name] ?? null);
+    // Before normalization only compare headers that need no cleaner.
+    if (partial && item.normalizers?.some(r => 'header' in r && r.header.toLowerCase() === name)) continue;
+    if (partial && repeated && name === 'set-cookie') continue;
+    check('headers.' + name, value, Object.hasOwn(actual.headers, name) ? actual.headers[name] : null);
   }
-  check('body', expected.body, actual.body);
+  if (!partial) check('body', expected.body, actual.body);
   return mismatches;
 }
 
 async function request(origin: string, item: RecordedCase, timeoutMs: number): Promise<Mismatch[]> {
   const signal = AbortSignal.timeout(timeoutMs);
   let stage = 'request';
+  let observed: Mismatch[] = [];
   try {
     const url = new URL(item.path, origin);
     if (url.origin !== origin || url.pathname + url.search !== item.path) throw new Error();
@@ -51,6 +56,19 @@ async function request(origin: string, item: RecordedCase, timeoutMs: number): P
       method: item.method, headers: item.headers ?? {}, body: item.body ?? null,
       redirect: 'manual', signal,
     });
+    const bodyType = item.expected.bodyType;
+    const headers = Object.fromEntries(response.headers.entries());
+    const repeated = response.headers.getSetCookie().length > 1;
+    if (repeated) delete headers['set-cookie'];
+    const envelope = { status: response.status, headers, bodyType };
+    observed = compare(item, { ...envelope, body: null }, true, repeated);
+    const selectsCookies = Object.keys(item.expected.headers).some(k => k.toLowerCase() === 'set-cookie')
+      || item.normalizers?.some(r => 'header' in r && r.header.toLowerCase() === 'set-cookie');
+    if (repeated && selectsCookies) {
+      stage = 'headers.set-cookie';
+      await response.body?.cancel();
+      throw new Error('Suite v1 requires a single selected cookie');
+    }
     stage = 'body';
     const chunks: Buffer[] = [];
     let size = 0;
@@ -62,15 +80,13 @@ async function request(origin: string, item: RecordedCase, timeoutMs: number): P
       }
     }
     const text = new TextDecoder('utf-8', { fatal: true }).decode(Buffer.concat(chunks));
-    const bodyType = item.expected.bodyType;
     const body: unknown = bodyType === 'json' ? JSON.parse(text) : text;
+    if (bodyType === 'json') checkJsonNumbers(body, 'body');
     stage = 'normalization';
-    const actual = normalize({
-      status: response.status, headers: Object.fromEntries(response.headers.entries()), bodyType, body,
-    }, item.normalizers ?? []);
+    const actual = normalize({ ...envelope, body }, item.normalizers ?? []);
     return compare(item, actual);
   } catch {
-    return [{ field: signal.aborted ? 'timeout' : stage, expected: 'completed', actual: 'failed' }];
+    return [...observed, { field: signal.aborted ? 'timeout' : stage, expected: 'completed', actual: 'failed', incomplete: true }];
   }
 }
 

@@ -52,3 +52,29 @@ it('uses the real Express 4 app and names a mismatched field', async ({ onTestFi
     });
   }
 });
+
+it('reserves the report before a mutating request', async ({ onTestFinished }) => {
+  const { createServer } = await import('node:http');
+  const { capture } = await import('../src/commands/capture.js');
+  const dir = mkdtempSync(tmpdir() + '/reserve-');
+  const file = dir + '/suite.json';
+  let calls = 0;
+  const server = createServer((_, res) => { calls++; res.end(); }).listen(0, '127.0.0.1');
+  onTestFinished(() => { server.close(); rmSync(dir, { recursive: true }); });
+  await once(server, 'listening');
+  const suite = JSON.parse(readFileSync('docs/recordings.md', 'utf8').split('```json')[1]!.split('```')[0]!);
+  suite.cases[0].method = 'DELETE';
+  writeFileSync(file, JSON.stringify(suite));
+  const url = 'http://127.0.0.1:' + (server.address() as AddressInfo).port;
+  const result = await capture(['--suite', file, '--url', url, '--out', file]);
+  expect(result.exitCode).toBe(2);
+  expect(calls).toBe(0);
+  expect(JSON.parse(readFileSync(file, 'utf8'))).toEqual(suite);
+});
+
+it('dispatches capture and help consistently from the module', async () => {
+  const { runCli } = await import('../src/cli.js');
+  const run = await runCli(['capture', '--suite', 'missing', '--url', 'http://127.0.0.1:1']);
+  expect(run.stderr).toContain('Could not read suite');
+  expect((await runCli(['-h', 'a', 'b'])).exitCode).toBe(0);
+});

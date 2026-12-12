@@ -23,7 +23,13 @@ Usage:
   renewal --help                    Show this help message
 `;
 
-export function runCli(argv: ReadonlyArray<string>): CliResult {
+export function runCli(argv: readonly ['list-recipes' | 'inspect' | '-h' | '--help', ...string[]]): CliResult;
+export function runCli(argv: readonly string[]): CliResult | Promise<CliResult>;
+export function runCli(argv: readonly string[]): CliResult | Promise<CliResult> {
+  if (argv.includes('--help') || argv.includes('-h')) {
+    return { exitCode: 0, stdout: HELP_TEXT, stderr: '' };
+  }
+  if (argv[0] === 'capture') return capture(argv.slice(1));
   const args = [...argv];
   const jsonFlag = args.includes('--json');
   const positional = args.filter((a) => !a.startsWith('-'));
@@ -33,7 +39,7 @@ export function runCli(argv: ReadonlyArray<string>): CliResult {
   if (unknown || args.filter(a => a === '--json').length > 1 || positional.length > (cmd === 'inspect' ? 2 : 1)) {
     return { exitCode: 2, stdout: '', stderr: 'Unexpected argument: ' + (unknown ?? args.at(-1)) + '\n' };
   }
-  if (!cmd || args.includes('--help') || args.includes('-h')) {
+  if (!cmd) {
     return { exitCode: 0, stdout: HELP_TEXT, stderr: '' };
   }
 
@@ -106,9 +112,7 @@ export function isDirectExecution(
 
 if (isDirectExecution(process.argv[1], import.meta.url)) {
   const args = process.argv.slice(2);
-  const result = args[0] === 'capture' && !args.includes('--help') && !args.includes('-h')
-    ? await capture(args.slice(1))
-    : runCli(args);
+  const result = await runCli(args);
   if (result.stdout) process.stdout.write(result.stdout);
   if (result.stderr) process.stderr.write(result.stderr);
   process.exitCode = result.exitCode;

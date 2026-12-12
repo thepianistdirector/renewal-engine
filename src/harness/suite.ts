@@ -89,6 +89,19 @@ function rules(value: unknown, path: string) {
   });
 }
 
+// Reject rounded integers on both sides of replay. Use strings for large identifiers.
+export function checkJsonNumbers(body: unknown, path: string): void {
+  const pending = [body];
+  while (pending.length) {
+    const value = pending.pop();
+    if (typeof value === 'number') {
+      check(Number.isFinite(value) && (!Number.isInteger(value) || Number.isSafeInteger(value)), path);
+    } else if (value && typeof value === 'object') {
+      for (const child of Object.values(value)) pending.push(child);
+    }
+  }
+}
+
 /** Validate a decoded JSON document. Diagnostics never interpolate response values. */
 export function parseSuite(value: unknown): Suite {
   const suite = object(value, '$', ['schemaVersion', 'recipeId', 'capturedFrom', 'cases']);
@@ -109,6 +122,8 @@ export function parseSuite(value: unknown): Suite {
     check(/^(GET|HEAD|POST|PUT|PATCH|DELETE|OPTIONS)$/.test(string(item.method, p + 'method')), p + 'method');
     const path = string(item.path, p + 'path');
     check(path.startsWith('/') && !path.startsWith('//') && !/[\\#\s]/.test(path), p + 'path');
+    const url = new URL(path, 'http://127.0.0.1');
+    check(url.pathname + url.search === path, p + 'path');
     if ('headers' in item) headers(item.headers, p + 'headers');
     if ('body' in item) check(typeof item.body === 'string' && !['GET', 'HEAD'].includes(String(item.method)), p + 'body');
     if ('normalizers' in item) rules(item.normalizers, p + 'normalizers');
@@ -118,6 +133,7 @@ export function parseSuite(value: unknown): Suite {
     headers(e.headers, p + 'expected.headers');
     check(e.bodyType === 'json' || e.bodyType === 'text', p + 'expected.bodyType');
     check(Object.hasOwn(e, 'body') && (e.bodyType === 'json' || typeof e.body === 'string'), p + 'expected.body');
+    if (e.bodyType === 'json') checkJsonNumbers(e.body, p + 'expected.body');
   });
   return value as Suite;
 }

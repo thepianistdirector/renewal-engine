@@ -5,7 +5,7 @@ function invalid(kind: string): never {
 }
 
 function cleanPort(text: string): string {
-  const cleaned = text.replace(/(^|[\s/])(127\.0\.0\.1|localhost):(\d+)(?=$|[\s/?#])/g,
+  const cleaned = text.replace(/((?:^|\s)(?:https?:\/\/)?)(127\.0\.0\.1|localhost):(\d+)(?=$|[\s/?#])/g,
     (_, prefix, host, port) => {
       if (Number(port) < 1 || Number(port) > 65535) invalid('port');
       return prefix + host + ':<port>';
@@ -20,7 +20,7 @@ export function normalize(input: Observation, rules: readonly Rule[]): Observati
     if (Object.hasOwn(headers, name)) invalid('header');
     headers[name] = value;
   }
-  const secrets: string[] = [];
+  const targets = new Set<string>();
   let body = structuredClone(input.body);
   for (const rule of rules) {
     switch (rule.kind) {
@@ -28,7 +28,7 @@ export function normalize(input: Observation, rules: readonly Rule[]): Observati
         const key = rule.header.toLowerCase();
         const value = headers[key];
         if (!value?.trim()) invalid('secret');
-        secrets.push(value);
+        targets.add(value);
         headers[key] = '<redacted>';
         break;
       }
@@ -58,6 +58,9 @@ export function normalize(input: Observation, rules: readonly Rule[]): Observati
   }
 
   // A server can echo the same secret elsewhere. Fail closed on unsafe keys or collisions.
+  if (!targets.size) return { ...input, headers, body };
+  const secrets = [...targets].sort((a, b) => b.length - a.length);
+  if (secrets.some(s => input.bodyType.includes(s))) invalid('secret');
   function scrub(value: unknown): unknown {
     if (typeof value === 'string') {
       let out = value;
@@ -74,6 +77,6 @@ export function normalize(input: Observation, rules: readonly Rule[]): Observati
     }
     return value;
   }
-  const result = { ...input, headers, body };
-  return secrets.length ? scrub(result) as Observation : result;
+  return { status: input.status, bodyType: input.bodyType,
+    headers: scrub(headers) as Record<string, string>, body: scrub(body) };
 }

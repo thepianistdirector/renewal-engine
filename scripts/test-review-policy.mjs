@@ -58,6 +58,10 @@ function fixture(author = astra, final = false) {
     created_at: stamp, updated_at: stamp, id: i + 1, user: { ...ownerUser }, body: marker(r, !final && votes.includes(r) ? 1 : 2) }));
   const data = data => ({ data });
   const github = { paginate: async (_, args) => {
+    if (args.ref) {
+      if (f.historyUnavailable) throw new Error('No status history');
+      return f.statuses.map(s => ({ ...s, creator: { login: 'github-actions[bot]' } }));
+    }
     if (args.state === 'open') return f.open || [pr];
     assert.equal(args.issue_number, pr.number);
     return f.comments();
@@ -65,6 +69,7 @@ function fixture(author = astra, final = false) {
     issues: { listComments() {} },
     pulls: { list() {}, get: async () => data(structuredClone(pr)) },
     repos: {
+      listCommitStatusesForRef() {},
       getBranch: async ({ branch }) => data({ commit: { sha: branch === 'main' ? f.tip : f.target } }),
       getCommit: async () => data(f.commit),
       getContent: async ({ ref, path }) => {
@@ -217,13 +222,13 @@ test('an eligible CI event recomputes evidence, a manual run or ordinary issue d
   assert.equal(await f.run(), 'success');
   const g = fixture();
   g.tip = head;
-  assert.equal(await g.run(), undefined);
+  assert.equal(await g.run(), 'failure');
 });
 
-test('preflight requires deployed code, exact support and a proven receipt consumer for this PR', async () => {
+async function preflightFixture(final = false, kept = 0) {
   const { preflight } = await import('./review-preflight.cjs');
-  const f = fixture();
-  f.votes.length = 0;
+  const f = fixture(astra, final);
+  f.votes.length = kept;
   assert.equal(await f.run(), 'pending');
   const status = { ...f.statuses[0], creator: { login: 'github-actions[bot]' } };
   const files = Object.fromEntries(['.github/workflows/review-bound.yml', '.github/review-models.json',
@@ -238,12 +243,22 @@ test('preflight requires deployed code, exact support and a proven receipt consu
     'actions/workflows/review-bound.yml': { id: 72, state: 'active', path: '.github/workflows/review-bound.yml' },
     'actions/runs/14': { workflow_id: 72, path: '.github/workflows/review-bound.yml', status: 'completed', event: 'issue_comment', head_sha: tip, conclusion: 'success', html_url: url },
   };
+  for (const [i, r] of f.rounds.entries()) {
+    const next = f.rounds[i + 1]?.head_sha ?? head;
+    routes['compare/' + target + '...' + r.head_sha + '?per_page=1'] = { merge_base_commit: { sha: base } };
+    routes['compare/' + r.head_sha + '...' + next + '?per_page=1'] = { merge_base_commit: { sha: r.head_sha } };
+  }
   const args = ['75', astra + '@high', opus + '@high', neon + '@high'];
   const run = (patch = {}, tokens = args) => preflight(tokens, key => {
     const data = { ...routes, ...patch }[key];
     assert.ok(data, key);
     return data;
   });
+  return { run, f, routes, status, args };
+}
+
+test('preflight requires deployed code, exact support and a proven receipt consumer for this PR', async () => {
+  const { run, f, routes, status, args } = await preflightFixture();
   assert.equal(await run(), f.receipt());
   for (const patch of [
     { user: { id: 8 } }, { 'pulls/75': { ...f.pr, locked: true } },
@@ -341,7 +356,7 @@ function campaign(n) {
     Object.assign(f.last, { kind: 'builder_correction', verdict: 'BUILDER_FIXED', rounds: steps,
       reviewed_parent: pinned.reviewed, checks: 'synthetic tests', check_run_id: 17,
       fixes: ['a', 'b'].map(id => ({ id, finding: 'Missing assertion ' + id, test: 'test ' + id,
-        correction: 'Restore ' + id, before: 'failed', after: 'passed' })) });
+        correction: 'Restore ' + id, before: 'failed', after: 'passed', before_run_id: 16 })) });
     f.commit = { sha: pinned.candidate, parents: [{ sha: pinned.reviewed }] };
     f.job = { name: 'verify', head_sha: pinned.candidate, status: 'completed', conclusion: 'success', run_id: 17 };
     f.ciRun = { id: 17, event: 'pull_request', workflow_id: 3, path: '.github/workflows/ci.yml',
@@ -349,6 +364,13 @@ function campaign(n) {
       status: 'completed', conclusion: 'success', pull_requests: [{ number: n, head: { sha: pinned.candidate } }] };
     f.ci = { 'workflows/ci.yml': { id: 3, path: f.ciRun.path }, 'runs/17': f.ciRun,
       'runs/17/jobs': { jobs: [f.job] } };
+    const red = steps[0].head_sha;
+    f.job.steps = f.last.fixes.map(fix => ({ name: 'Regression [' + fix.id + '] ' + fix.test,
+      status: 'completed', conclusion: 'success', started_at: '2026-01-03T00:00:00Z' }));
+    f.ci['runs/16'] = { ...f.ciRun, id: 16, head_sha: red, conclusion: 'failure',
+      pull_requests: [{ number: n, head: { sha: red } }] };
+    f.ci['runs/16/jobs'] = { jobs: [{ ...f.job, run_id: 16, head_sha: red, conclusion: 'failure',
+      steps: f.job.steps.map(step => ({ ...step, conclusion: 'failure', completed_at: '2026-01-02T00:00:00Z' })) }] };
   }
   f.rows.push(f.last);
   f.comments = () => f.rows.map((r, i) => ({ id: i + 1, body: marker(r, 1), user: ownerUser,
@@ -484,4 +506,136 @@ test('reject ambiguous receipts, extra approvals, invalid effort and mixed evide
     mutate(f);
     assert.equal(await f.run(), 'failure', String(mutate));
   }
+});
+
+test('A1 target pushes invalidate stale approvals', async () => {
+  const f = fixture();
+  assert.equal(await f.run(), 'success');
+  f.target = sha('5');
+  f.context.eventName = 'workflow_run';
+  f.context.payload.workflow_run = { event: 'push', name: 'Review metadata', head_branch: 'stack', head_sha: f.target };
+  assert.equal(await f.run(), 'failure');
+  assert.equal(f.statuses.length, 2);
+  assert.match(read('.github/workflows/review-metadata.yml'), /push:/);
+  assert.match(workflow, /workflow_run.event == 'push'/);
+});
+
+test('A1 default branch movement during evaluation replaces success with failure', async () => {
+  const f = fixture();
+  assert.equal(await f.run(), 'success');
+  const comments = f.comments;
+  f.comments = () => { f.tip = sha('5'); return comments(); };
+  assert.equal(await f.run(), 'failure');
+  assert.equal(f.statuses.length, 2);
+});
+
+for (const action of ['deleted', 'edited']) {
+  test('A2 erased withdrawal remains binding after ' + action, async () => {
+    for (const f of [fixture(), campaign(66)]) {
+      const original = marker({ head_sha: f.pr.head.sha, verdict: 'REVOKED' }, 1);
+      const payload = f.context.payload;
+      Object.assign(payload, { action, comment: { id: 30, user: ownerUser, body: action === 'deleted' ? original : 'note' },
+        changes: action === 'edited' ? { body: { from: original } } : undefined });
+      assert.equal(await f.run(), 'failure');
+      payload.action = 'created';
+      payload.comment = { id: 31, user: ownerUser, body: 'unrelated' };
+      delete payload.changes;
+      assert.equal(await f.run(), 'failure');
+      assert.equal(f.statuses.length, 2);
+    }
+  });
+}
+
+test('A2 unavailable history cannot authorize a pass', async () => {
+  const f = fixture();
+  f.historyUnavailable = true;
+  assert.equal(await f.run(), 'failure');
+});
+
+test('A3 strings alone cannot prove a failed regression followed by success', async () => {
+  for (const change of [
+    f => delete f.last.fixes[0].before_run_id,
+    f => f.ci['runs/16'].event = 'workflow_dispatch',
+    f => f.ci['runs/16'].head_sha = head,
+    f => f.ci['runs/16'].conclusion = 'success',
+    f => f.ci['runs/16'].repository = { full_name: 'other/repo' },
+    f => f.ci['runs/16/jobs'].jobs[0].steps[0].conclusion = 'success',
+    f => f.ci['runs/16/jobs'].jobs[0].steps[0].completed_at = '2026-01-04T00:00:00Z',
+    f => f.job.steps[0].conclusion = 'skipped',
+    f => f.job.steps[0].name = 'unrelated',
+    f => f.job.steps.push(f.job.steps[0]),
+    f => f.last.fixes[0].test = 'other test',
+    f => { f.last.fixes[0].id = 'fabricated'; f.rows[0].findings = ['fabricated']; },
+  ]) {
+    const f = campaign(63);
+    change(f);
+    assert.equal(await f.run(), 'failure', String(change));
+  }
+});
+
+test('A4 a fresh body receipt supersedes the old one without carrying its votes', async () => {
+  for (const count of [0, 1, 2]) {
+    const f = fixture();
+    const previous = f.comments();
+    f.pr.body += '\nChanged description';
+    f.build.pr_body_sha256 = bodyHash(f.pr);
+    for (const vote of f.votes) vote.pr_body_sha256 = bodyHash(f.pr);
+    const current = f.comments().slice(0, count + 1).map(c => ({ ...c, id: c.id + 3 }));
+    f.comments = () => [...previous, ...current];
+    assert.equal(await f.run(), count === 2 ? 'success' : 'pending');
+  }
+  const f = fixture();
+  const comments = f.comments();
+  f.comments = () => [...comments, { ...comments[0], id: 4 }];
+  assert.equal(await f.run(), 'failure');
+});
+
+test('A4 preflight accepts a pending receipt refreshed by the trusted workflow', async () => {
+  const { run, routes, f } = await preflightFixture();
+  const refresh = { ...routes['actions/runs/14'], event: 'workflow_run' };
+  assert.equal(await run({ 'actions/runs/14': refresh }), f.receipt());
+  for (const event of ['push', 'workflow_dispatch']) {
+    await assert.rejects(run({ 'actions/runs/14': { ...refresh, event } }));
+  }
+});
+
+test('O1 preflight permits only outstanding confirmations of a verified final correction', async () => {
+  for (const count of [0, 1]) {
+    const { run, f, args } = await preflightFixture(true, count);
+    await assert.rejects(run());
+    assert.equal(await run({}, [...args, '--confirm', neon]), f.receipt());
+    if (count) await assert.rejects(run({}, [...args, '--confirm', opus]));
+    await assert.rejects(run({}, [...args, '--confirm', astra]));
+  }
+  const { run, args } = await preflightFixture();
+  await assert.rejects(run({}, [...args, '--confirm', neon]));
+});
+
+test('A1 default updates recheck stacked PRs and ignore unrelated pushes', async () => {
+  const f = fixture();
+  f.context.eventName = 'workflow_run';
+  const event = { event: 'push', name: 'Review metadata', head_branch: 'unrelated', head_sha: tip };
+  f.context.payload.workflow_run = event;
+  assert.equal(await f.run(), undefined);
+  event.head_branch = 'main';
+  f.targetPolicy = {};
+  assert.equal(await f.run(), 'failure');
+});
+
+test('A1 upstream PR notifications refresh stacked targets without a branch workflow', async () => {
+  const f = fixture();
+  f.context.eventName = 'workflow_run';
+  f.target = sha('5');
+  f.context.payload.workflow_run = { event: 'pull_request', name: 'Review metadata',
+    head_branch: 'stack', head_sha: f.target };
+  assert.equal(await f.run(), 'failure');
+  assert.match(read('.github/workflows/review-metadata.yml'), /synchronize/);
+});
+
+test('A2 a recorded withdrawal cannot disappear between two ordinary reads', async () => {
+  const f = fixture();
+  f.votes.push({ head_sha: head, verdict: 'REVOKED' });
+  assert.equal(await f.run(), 'failure');
+  f.votes.pop();
+  assert.equal(await f.run(), 'failure');
 });

@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, it, onTestFinished } from 'vitest';
-import { loadSuite, parseSuite } from '../src/harness/suite.js';
+import { loadSuite, parseSuite, parseJsonText } from '../src/harness/suite.js';
 
 const sample = {
   id: 'redirect', description: 'Permanent', method: 'GET', path: '/legacy-redirect',
@@ -61,3 +61,8 @@ it.each(['1.0000000000000001', '1e-400', '0.10000000000000001', 'invalid byte', 
     writeFileSync(file, bytes);
     expect(() => loadSuite(file)).toThrow(/invalid JSON/);
   });
+
+it('uses one JSON zero in nested values without accepting underflow', () => {
+  expect(parseJsonText('{"n":[-0,0,-0.00,-0e15]}')).toStrictEqual({ n: [0, 0, 0, 0] });
+  expect(() => parseJsonText('[-1e-400]')).toThrow();
+});

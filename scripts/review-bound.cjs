@@ -1,5 +1,6 @@
 'use strict';
 
+const { archived, bodyHash } = require('./review-archive.cjs');
 const { createHash } = require('node:crypto');
 const { isDeepStrictEqual } = require('node:util');
 const models = require('../.github/review-models.json');
@@ -26,20 +27,22 @@ function records(comments, owner) {
     if (!user || user.login !== owner.login || user.id !== owner.id || user.type !== 'User') continue;
     const raw = (body || '').replace(/\r\n/g, '\n').trim();
     if (!raw.startsWith('<!-- review-bound ')) continue;
-    check(created_at === updated_at);
+    check(text(created_at) && created_at === updated_at && id > (entries.at(-1)?.id ?? 0));
     const match = raw.match(/^<!-- review-bound v([12]) -->\n```json\n([\s\S]+)\n```$/);
     check(match && Number.isSafeInteger(id) && id > 0);
     const record = JSON.parse(match[2]);
     check(record && !Array.isArray(record) && typeof record === 'object');
     const kind = match[1] === '1' ? 'verdict' : record.kind;
     check(['build', 'round', 'verdict'].includes(kind));
-    entries.push({ id, kind, record });
+    entries.push({ id, version: Number(match[1]), kind, record });
   }
   return entries;
 }
 
 // A PR description can veto an inconsistent attribution. It cannot establish one.
-function consistent(body, build) {
+function consistent(body, build, historical = false) {
+  check(build.pr_body_sha256 === bodyHash(body));
+  if (historical) body = body.replace(/^Built-by-effort:/gm, 'Build-effort:');
   const lines = (body || '').split(/\r?\n/);
   function declared(prefix, pattern, value) {
     const matches = lines.filter(x => prefix.test(x));
@@ -113,9 +116,9 @@ async function history(build, id, entries, mergeBase) {
   return rounds;
 }
 
-async function evaluate({ entries, pr, repo, base, mergeBase }) {
+async function evaluate({ entries, pr, repo, base, target, mergeBase }) {
   const builds = entries.filter(x => x.kind === 'build' && x.record.head_sha === pr.head.sha &&
-    x.record.base_sha === base && x.record.target_sha === pr.base.sha);
+    x.record.base_sha === base && x.record.target_sha === target);
   check(builds.length === 1);
   const { record: build, id } = builds[0];
   check(build.repo === repo && build.pr === pr.number);
@@ -125,74 +128,99 @@ async function evaluate({ entries, pr, repo, base, mergeBase }) {
   const approved = new Set();
   for (const entry of entries) {
     const r = entry.record;
-    if (entry.kind !== 'verdict' || r.head_sha !== build.head_sha || r.base_sha !== base) continue;
-    if (entry.id <= id || r.round !== build.round) continue;
+    if (entry.id <= id) continue;
+    check(entry.kind === 'verdict');
+    check(validSha(r.head_sha));
+    if (r.head_sha !== build.head_sha) continue;
+    check(r.base_sha === base && r.round === build.round && r.pr_body_sha256 === build.pr_body_sha256);
     const reviewer = build.reviewers.find(x => x.model === r.reviewer_model);
     check(reviewer && r.author_model === build.author_model);
-    if (Object.hasOwn(r, 'author_effort')) check(r.author_effort === build.author_effort);
+    check(r.author_effort === build.author_effort);
     if (Object.hasOwn(r, 'target_sha')) check(r.target_sha === build.target_sha);
     const level = Object.hasOwn(r, 'effort') ? r.effort : r.reviewer_effort;
     check(level === reviewer.effort && (!Object.hasOwn(r, 'reviewer_effort') || r.reviewer_effort === level));
     if (build.route === 'BUILDER_FIXED' || Object.hasOwn(r, 'receipt_sha')) check(r.receipt_sha === receipt);
-    check(r.verdict === 'APPROVE');
+    check(r.verdict === 'APPROVE' && (r.findings === undefined || (Array.isArray(r.findings) && !r.findings.length)));
     approved.add(reviewer.model);
   }
   return { build, receipt, approved: approved.size };
 }
 
-function pulls(context) {
-  const { issue, workflow_run: run } = context.payload;
-  if (context.eventName === 'issue_comment' && issue?.pull_request) return [issue.number];
-  if (context.eventName === 'workflow_run' && run?.event === 'pull_request' && run.name === 'CI') {
-    return run.pull_requests.map(p => p.number);
-  }
-  return [];
-}
-
-async function run({ github, context, core }) {
-  const { repos, issues, pulls: api } = github.rest;
+async function run({ github, context, core, readCI }) {
+  const { repos, issues, pulls } = github.rest;
   const scope = context.repo;
   const repo = scope.owner + '/' + scope.repo;
-  const meta = context.payload.repository;
+  const { repository: meta, workflow_run: trigger, issue } = context.payload;
   check(meta.full_name === repo && meta.owner.login === scope.owner && Number.isSafeInteger(meta.owner.id));
-  check(validSha(context.sha) && models[astra] === 'openai' && !Object.hasOwn(models, retired));
-  const trusted = async () => (await repos.getBranch({ ...scope, branch: meta.default_branch })).data.commit.sha === context.sha;
+  check(validSha(context.sha) && models[astra] === 'openai' && models['claude-opus-5-5'] === 'anthropic' &&
+    !Object.hasOwn(models, retired));
+  const branch = async name => (await repos.getBranch({ ...scope, branch: name })).data.commit.sha;
+  const trusted = async () => await branch(meta.default_branch) === context.sha;
+  const matches = async head => (await github.paginate(pulls.list, { ...scope, state: 'open', per_page: 100 }))
+    .filter(p => p.head.sha === head);
   const mergeBase = async (a, b) => {
     check(validSha(a) && validSha(b));
     const { data } = await repos.compareCommitsWithBasehead({ ...scope, basehead: a + '...' + b, per_page: 1 });
     check(validSha(data.merge_base_commit.sha));
     return data.merge_base_commit.sha;
   };
-  for (const n of pulls(context)) {
-    check(Number.isSafeInteger(n) && n > 0);
-    const get = async () => (await api.get({ ...scope, pull_number: n })).data;
-    const read = async () => records(await github.paginate(issues.listComments, {
-      ...scope, issue_number: n, per_page: 100,
-    }), meta.owner);
-    const pr = await get();
-    if (pr.state !== 'open' || !await trusted()) continue;
-    check(pr.number === n && pr.base.repo.full_name === repo && validSha(pr.head.sha) && validSha(pr.base.sha));
-    let state = 'failure', description = 'Missing, invalid or stale owner evidence';
-    try {
-      const { data } = await repos.getContent({ ...scope, path, ref: pr.base.sha });
-      // A stale target can only block. The default branch is the sole model authority.
-      check(isDeepStrictEqual(JSON.parse(Buffer.from(data.content, 'base64').toString()), models));
-      const base = await mergeBase(pr.base.sha, pr.head.sha);
-      const entries = await read();
-      const result = await evaluate({ entries, pr, repo, base, mergeBase });
-      const latest = await get();
-      check(latest.state === 'open' && latest.head.sha === pr.head.sha && latest.base.sha === pr.base.sha);
-      consistent(latest.body, result.build);
-      check(isDeepStrictEqual(entries, await read()) && await mergeBase(latest.base.sha, latest.head.sha) === base);
-      state = result.approved === 2 ? 'success' : 'pending';
-      description = (state === 'success' ? 'Two independent approvals ' : 'Awaiting independent approvals ') + result.receipt;
-      core.info(description);
-    } catch {
-      core.info('Review evidence could not be verified');
-    }
-    if (await trusted()) await repos.createCommitStatus({ ...scope, sha: pr.head.sha, state, description,
-      context: 'review-bound', target_url: 'https://github.com/' + repo + '/actions/runs/' + context.runId });
+  let n;
+  if (context.eventName === 'issue_comment' && issue?.pull_request) n = issue.number;
+  else if (context.eventName === 'workflow_run' && trigger?.event === 'pull_request' &&
+    ['CI', 'Review metadata'].includes(trigger.name) && validSha(trigger.head_sha)) {
+    n = (await matches(trigger.head_sha))[0]?.number;
   }
+  if (!Number.isSafeInteger(n) || n < 1) return;
+  const get = async () => (await pulls.get({ ...scope, pull_number: n })).data;
+  const read = async () => records(await github.paginate(issues.listComments, {
+    ...scope, issue_number: n, per_page: 100,
+  }), meta.owner);
+  const pr = await get();
+  if (pr.state !== 'open' || pr.merged || !await trusted()) return;
+  const head = pr.head.sha;
+  if (context.eventName === 'workflow_run' && head !== trigger.head_sha) return;
+  check(pr.number === n && validSha(head) && pr.base.repo.full_name === repo);
+  let state = 'failure', description = 'Missing, invalid or stale owner evidence';
+  try {
+    const target = await branch(pr.base.ref);
+    check(validSha(target) && Number.isSafeInteger(pr.user.id));
+    // An inconsistent target can veto a decision. It never supplies model authority.
+    const { data } = await repos.getContent({ ...scope, path, ref: target });
+    check(isDeepStrictEqual(JSON.parse(Buffer.from(data.content, 'base64').toString()), models));
+    const base = await mergeBase(target, head);
+    const entries = await read();
+    const binding = { entries, pr, repo, base, target, mergeBase };
+    const isGroup = entries.some(({ record: r }) =>
+      r.kind === 'grouped_review' || r.kind === 'builder_correction' || r.mode === 'neon-quota-outage');
+    let next = 'success', message;
+    if (isGroup) {
+      const last = entries.at(-1).record;
+      // Accept the reference effort field on archived declarations only. Both spellings
+      // together are ambiguous and fail the same single-line check as ordinary builds.
+      consistent(pr.body, last, true);
+      message = await archived({ ...binding, owner: meta.owner, readCI,
+        getCommit: async ref => (await repos.getCommit({ ...scope, ref })).data });
+    } else {
+      const result = await evaluate(binding);
+      next = result.approved === 2 ? 'success' : 'pending';
+      message = (next === 'success' ? 'Two independent approvals ' : 'Awaiting independent approvals ') + result.receipt;
+    }
+    const open = await matches(head);
+    check(open.length === 1 && open[0].number === n);
+    check(isDeepStrictEqual(entries, await read()) && await branch(pr.base.ref) === target &&
+      await mergeBase(target, head) === base);
+    const latest = await get();
+    check(latest.state === 'open' && !latest.merged && latest.head.sha === head &&
+      latest.user.id === pr.user.id && latest.body === pr.body && latest.base.ref === pr.base.ref &&
+      latest.base.repo.full_name === repo && latest.head.repo?.full_name === pr.head.repo?.full_name);
+    state = next;
+    description = message;
+    core.info(description);
+  } catch {
+    core.info('Review evidence could not be verified');
+  }
+  if (await trusted()) await repos.createCommitStatus({ ...scope, sha: head, state, description,
+    context: 'review-bound', target_url: 'https://github.com/' + repo + '/actions/runs/' + context.runId });
 }
 
 module.exports = { run, panel, records, evaluate };

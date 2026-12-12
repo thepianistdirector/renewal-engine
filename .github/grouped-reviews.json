@@ -1,0 +1,47 @@
+{
+  "repository": "thepianistdirector/renewal-engine",
+  "pulls": {
+    "63": {
+      "reviewed": "483334f4cd0e03b55361026ce1460024d171534d",
+      "base": "74b68fc733f6b077e81fb72c8f3c8626303bf5e4",
+      "digest": "2f5cdd331447dc6d812d630f31487b573faab0d86ce674617c3f3fc67a2dc7c3",
+      "opus": "APPROVE",
+      "astra": "FINDINGS",
+      "round": 3,
+      "candidate": "703d1e426df75785398faafa4aa213533cc3e53c"
+    },
+    "66": {
+      "reviewed": "311f30734b6c79cc32467c80c92d51edbef70fd5",
+      "base": "74b68fc733f6b077e81fb72c8f3c8626303bf5e4",
+      "digest": "d1c2d8601f246ff36f4a80be6497a940ffb1dbeca9969b9b5010cac774f0ae83",
+      "opus": "APPROVE",
+      "astra": "CLEAR",
+      "round": 3,
+      "candidate": "311f30734b6c79cc32467c80c92d51edbef70fd5"
+    },
+    "68": {
+      "reviewed": "ed0bf6bdc532373efb0e93849f36af5bbbef7731",
+      "base": "fccb029d0317ddbab52b91db3df73e58011149d6",
+      "digest": "1ef00dced6933874079e4a6545ea932d21463a19d8e356540b17b79c312e5f91",
+      "opus": "APPROVE",
+      "astra": "CLEAR",
+      "round": 3,
+      "candidate": "ed0bf6bdc532373efb0e93849f36af5bbbef7731"
+    }
+  },
+  "sources": {
+    "1": {
+      "opus": "628609e22d6de5324a5e0821f35f3eca55bede2a553f28bd4bbdaddad42b9994",
+      "astra": "a50da197267b678d3b8e6026cd6fe99106b56cfff3d3441892295e3a203fe714"
+    },
+    "2": {
+      "opus": "9539a44f68d1fc12f7b180c9a0e9234915b24bc89c661ad91e15bd59c7161cf8",
+      "astra": "7ebbd2a414ae2381dfd8ee7b068479e5735b58a9728a2bdc1c080b3dde488f6d"
+    },
+    "3": {
+      "opus": "def0fbe911a32b23ec81fbabd1b32f067c62011a074372b7c195ccd466e419fc",
+      "astra": "03f5ca57ed4202e7c90f1a3553e8c497d360fd5feb00da49ae0452925eb88046"
+    }
+  },
+  "quotaEvidence": "318b494cddb735abd7b139f60b50ae4f143233beec88ee5442ec89c7924f4ab1"
+}

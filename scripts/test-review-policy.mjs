@@ -19,13 +19,18 @@ const marker = (r, version) => '<!-- review-bound v' + version + ' -->\n```json\
 const hash = data => createHash('sha256').update(JSON.stringify(data)).digest('hex');
 const url = 'https://github.com/' + repo + '/actions/runs/14';
 
+const archive = JSON.parse(read('.github/grouped-reviews.json'));
+const bodyHash = pr => createHash('sha256').update(pr.body.trim()).digest('hex');
+const stamp = '2026-01-01T00:00:00Z';
+
 function fixture(author = astra, final = false) {
   const reviewers = [author === astra ? opus : astra, neon];
   const build = { kind: 'build', repo, pr: 75, route: final ? 'BUILDER_FIXED' : 'REVIEW',
     author_model: author, author_effort: 'high', reviewers: reviewers.map(person),
     head_sha: head, base_sha: base, target_sha: target, round: final ? 3 : 1 };
-  const pr = { number: 75, state: 'open', head: { sha: head }, base: { sha: target, repo: { full_name: repo } },
+  const pr = { number: 75, state: 'open', user: { ...ownerUser }, head: { sha: head, repo: { full_name: repo } }, base: { ref: 'stack', sha: target, repo: { full_name: repo } },
     body: 'Built-by: ' + author + '\nBuild-effort: high' };
+  build.pr_body_sha256 = bodyHash(pr);
   const rounds = [];
   if (final) {
     build.round_ids = [1, 2, 3];
@@ -42,42 +47,45 @@ function fixture(author = astra, final = false) {
     }
   }
   const receipt = () => hash([build, ...rounds]);
-  const votes = reviewers.map(model => ({ kind: 'verdict', reviewer_model: model, author_model: author,
+  const votes = reviewers.map(model => ({ kind: 'verdict', pr_body_sha256: bodyHash(pr), author_effort: 'high', reviewer_model: model, author_model: author,
     head_sha: head, base_sha: base, round: build.round, effort: 'high', verdict: 'APPROVE',
     ...(final ? { receipt_sha: receipt() } : {}) }));
   const context = { eventName: 'issue_comment', repo: { owner, repo: name }, sha: tip, runId: 14,
     payload: { issue: { number: 75, pull_request: {} }, repository: {
-      full_name: repo, owner: ownerUser, default_branch: 'main' } } };
-  const f = { context, pr, build, rounds, receipt, votes, targetPolicy: policy, tip, statuses: [], base };
+      full_name: repo, owner: ownerUser, permissions: { push: true }, default_branch: 'main' } } };
+  const f = { context, pr, build, rounds, receipt, votes, targetPolicy: policy, tip, target, statuses: [], base };
   f.comments = () => [...rounds, build, ...votes].map((r, i) => ({
-    id: i + 1, user: { ...ownerUser }, body: marker(r, !final && votes.includes(r) ? 1 : 2) }));
+    created_at: stamp, updated_at: stamp, id: i + 1, user: { ...ownerUser }, body: marker(r, !final && votes.includes(r) ? 1 : 2) }));
   const data = data => ({ data });
   const github = { paginate: async (_, args) => {
-    assert.equal(args.issue_number, 75);
+    if (args.state === 'open') return f.open || [pr];
+    assert.equal(args.issue_number, pr.number);
     return f.comments();
   }, rest: {
     issues: { listComments() {} },
-    pulls: { get: async () => data(structuredClone(pr)) },
+    pulls: { list() {}, get: async () => data(structuredClone(pr)) },
     repos: {
-      getBranch: async () => data({ commit: { sha: f.tip } }),
+      getBranch: async ({ branch }) => data({ commit: { sha: branch === 'main' ? f.tip : f.target } }),
+      getCommit: async () => data(f.commit),
       getContent: async ({ ref, path }) => {
-        assert.equal(ref, target);
+        assert.equal(ref, f.target);
         assert.equal(path, '.github/review-models.json');
         return data({ content: Buffer.from(JSON.stringify(f.targetPolicy)).toString('base64') });
       },
       compareCommitsWithBasehead: async ({ basehead }) => {
         const [a] = basehead.split('...');
-        return data({ merge_base_commit: { sha: a === target ? f.base : f.diverged ? sha('e') : a } });
+        return data({ merge_base_commit: { sha: a === f.target ? f.base : f.diverged ? sha('e') : a } });
       },
       createCommitStatus: async status => f.statuses.push(status),
     },
   } };
   f.run = async () => {
     const { run } = await import('./review-bound.cjs');
-    await run({ context, github, core: { info() {} } });
+    const startingHead = pr.head.sha;
+    await run({ context, github, readCI: key => f.ci?.[key], core: { info() {} } });
     const status = f.statuses.at(-1);
     if (status) {
-      assert.equal(status.sha, head);
+      assert.equal(status.sha, startingHead);
       assert.equal(status.context, 'review-bound');
     }
     return status?.state;
@@ -108,6 +116,8 @@ test('two independent families on the exact head and merge base, with v1 effort 
   const f = fixture();
   f.pr.body = 'Title\r\nBuilt-by: ' + astra + '\r\nBuild-effort: xhigh\r\n';
   f.build.author_effort = 'xhigh';
+  f.build.pr_body_sha256 = bodyHash(f.pr);
+  for (const v of f.votes) Object.assign(v, { author_effort: 'xhigh', pr_body_sha256: bodyHash(f.pr) });
   assert.equal(await f.run(), 'success');
 });
 
@@ -200,7 +210,7 @@ test('an eligible CI event recomputes evidence, a manual run or ordinary issue d
   delete f.context.payload.issue.pull_request;
   assert.equal(await f.run(), undefined);
   f.context.eventName = 'workflow_run';
-  const source = { name: 'CI', event: 'workflow_dispatch', pull_requests: [{ number: 75 }] };
+  const source = { name: 'CI', head_sha: head, event: 'workflow_dispatch', pull_requests: [{ number: 75 }] };
   f.context.payload.workflow_run = source;
   assert.equal(await f.run(), undefined);
   source.event = 'pull_request';
@@ -217,15 +227,16 @@ test('preflight requires deployed code, exact support and a proven receipt consu
   assert.equal(await f.run(), 'pending');
   const status = { ...f.statuses[0], creator: { login: 'github-actions[bot]' } };
   const files = Object.fromEntries(['.github/workflows/review-bound.yml', '.github/review-models.json',
+    '.github/workflows/review-metadata.yml', '.github/grouped-reviews.json', 'scripts/review-archive.cjs',
     'scripts/review-bound.cjs', 'scripts/review-preflight.cjs'].map(path =>
     ['contents/' + path + '?ref=' + tip, { content: Buffer.from(read(path)).toString('base64') }]));
   const routes = {
-    ...files, '': f.context.payload.repository, 'branches/main': { commit: { sha: tip } },
+    ...files, user: ownerUser, 'branches/stack': { commit: { sha: target } }, '': f.context.payload.repository, 'branches/main': { commit: { sha: tip } },
     'pulls/75': f.pr, ['compare/' + target + '...' + head + '?per_page=1']: { merge_base_commit: { sha: base } },
     ['contents/.github/review-models.json?ref=' + target]: files['contents/.github/review-models.json?ref=' + tip],
     'issues/75/comments?per_page=100': f.comments(), ['commits/' + head + '/statuses?per_page=100']: [status],
     'actions/workflows/review-bound.yml': { id: 72, state: 'active', path: '.github/workflows/review-bound.yml' },
-    'actions/runs/14': { workflow_id: 72, event: 'issue_comment', head_sha: tip, conclusion: 'success', html_url: url },
+    'actions/runs/14': { workflow_id: 72, path: '.github/workflows/review-bound.yml', status: 'completed', event: 'issue_comment', head_sha: tip, conclusion: 'success', html_url: url },
   };
   const args = ['75', astra + '@high', opus + '@high', neon + '@high'];
   const run = (patch = {}, tokens = args) => preflight(tokens, key => {
@@ -235,6 +246,8 @@ test('preflight requires deployed code, exact support and a proven receipt consu
   });
   assert.equal(await run(), f.receipt());
   for (const patch of [
+    { user: { id: 8 } }, { 'pulls/75': { ...f.pr, locked: true } },
+    { 'branches/stack': { commit: { sha: tip } } },
     { 'branches/main': { commit: { sha: base } } },
     { 'actions/workflows/review-bound.yml': { ...routes['actions/workflows/review-bound.yml'], state: 'disabled' } },
     { 'actions/runs/14': { ...routes['actions/runs/14'], conclusion: 'startup_failure' } },
@@ -280,4 +293,195 @@ test('retired reviewer identities remain historical and contribute no current ap
   assert.equal(await f.run(), 'success');
   f.votes.length = 0;
   assert.equal(await f.run(), 'pending');
+});
+
+test('ordinary approvals fail after an unrelated body edit, ambiguous head or later objection', async () => {
+  for (const change of [
+    f => f.pr.body += '\nEdited', f => f.open = [f.pr, f.pr], f => f.target = tip,
+    f => delete f.build.pr_body_sha256, f => delete f.votes[0].pr_body_sha256,
+    f => f.votes.push({ ...f.votes[0], round: 2, verdict: 'CHANGES' }),
+    f => f.votes.push({}), f => f.votes.push({ head_sha: head, verdict: 'WITHDRAWN' }),
+  ]) {
+    const f = fixture();
+    change(f);
+    assert.notEqual(await f.run(), 'success', String(change));
+  }
+});
+
+// Generate synthetic comments only in memory. None are authorizations or live receipts.
+function campaign(n) {
+  const f = fixture();
+  const pinned = archive.pulls[n];
+  const fixed = pinned.candidate !== pinned.reviewed;
+  f.pr.number = f.context.payload.issue.number = n;
+  f.pr.head.sha = pinned.candidate;
+  f.base = pinned.base;
+  f.pr.body = 'Synthetic\nBuilt-by: ' + astra + '\nBuilt-by-effort: high';
+  const binding = { head_sha: pinned.candidate, base_sha: f.base, round: 3, author_model: astra,
+    author_effort: 'high', pr_body_sha256: bodyHash(f.pr), evidence_sha256: pinned.digest };
+  f.rows = [];
+  const steps = [];
+  for (const round of fixed ? [1, 2, 3] : [3]) {
+    const h = ['ce9e31c881488d28c0596ee84aa603ccec447b06',
+      'ae555c63deba88f58b8868c94d0f04d3b63bb192', pinned.reviewed][round - 1];
+    const id = f.rows.length + 1;
+    steps.push({ round, head_sha: h, base_sha: f.base, technical: id, supplementary: id + 1 });
+    const common = { ...binding, head_sha: h, round, effort: 'high' };
+    f.rows.push({ ...common, reviewer_model: opus, review_id: archive.sources[round].opus,
+      verdict: round === 1 ? 'CHANGES' : 'APPROVE', findings: round === 1 ? ['a'] : [] },
+    { ...common, reviewer_model: astra, review_id: archive.sources[round].astra,
+      verdict: fixed ? 'FINDINGS' : 'CLEAR', findings: fixed ? ['b'] : [] });
+  }
+  f.last = { ...binding, mode: 'neon-quota-outage', repo, pull_number: n, target_sha: target,
+    quota_evidence_sha256: archive.quotaEvidence, kind: 'grouped_review', verdict: 'RECORDED',
+    technical: 1, supplementary: 2 };
+  if (fixed) {
+    delete f.last.technical;
+    delete f.last.supplementary;
+    Object.assign(f.last, { kind: 'builder_correction', verdict: 'BUILDER_FIXED', rounds: steps,
+      reviewed_parent: pinned.reviewed, checks: 'synthetic tests', check_run_id: 17,
+      fixes: ['a', 'b'].map(id => ({ id, finding: 'Missing assertion ' + id, test: 'test ' + id,
+        correction: 'Restore ' + id, before: 'failed', after: 'passed' })) });
+    f.commit = { sha: pinned.candidate, parents: [{ sha: pinned.reviewed }] };
+    f.job = { name: 'verify', head_sha: pinned.candidate, status: 'completed', conclusion: 'success', run_id: 17 };
+    f.ciRun = { id: 17, event: 'pull_request', workflow_id: 3, path: '.github/workflows/ci.yml',
+      head_sha: pinned.candidate, repository: { full_name: repo }, head_repository: { full_name: repo },
+      status: 'completed', conclusion: 'success', pull_requests: [{ number: n, head: { sha: pinned.candidate } }] };
+    f.ci = { 'workflows/ci.yml': { id: 3, path: f.ciRun.path }, 'runs/17': f.ciRun,
+      'runs/17/jobs': { jobs: [f.job] } };
+  }
+  f.rows.push(f.last);
+  f.comments = () => f.rows.map((r, i) => ({ id: i + 1, body: marker(r, 1), user: ownerUser,
+    created_at: stamp, updated_at: stamp }));
+  return f;
+}
+
+test('only the two pinned direct pairs and a fully evidenced correction can qualify', async () => {
+  for (const n of [66, 68, 63]) {
+    const f = campaign(n);
+    assert.equal(await f.run(), 'success', String(n));
+    assert.equal(f.statuses.length, 1);
+  }
+});
+
+test('fail closed on a wrong identity, digest, author, edited comment or stale binding', async () => {
+  for (const change of [
+    f => f.rows.shift(), f => f.rows.pop(), f => f.pr.user.id++, f => f.pr.body += '\nunrelated',
+    f => f.pr.body = f.pr.body.replace(astra, 'gpt-6'), f => f.pr.head.sha = head,
+    f => f.pr.head.repo.full_name = 'other/repo', f => f.last.repo = 'other/repo',
+    f => f.last.pull_number = 75, f => f.last.target_sha = base, f => f.last.base_sha = tip,
+    f => f.last.author_effort = 'medium', f => f.last.mode = 'general', f => delete f.last.quota_evidence_sha256,
+    f => f.last.evidence_sha256 = '1'.repeat(64), f => f.rows[0].review_id = f.rows[1].review_id,
+    f => f.rows[0].reviewer_model = astra, f => f.rows[0].verdict = 'CHANGES',
+    f => f.rows[1].effort = 'medium', f => f.rows[1].reviewer_effort = 'medium',
+    f => f.rows[1].verdict = 'APPROVE', f => f.rows[1].findings = ['unknown'],
+    f => f.rows[1].verdict = 'UNVERIFIED', f => f.rows[1].reviewer_model = retired,
+    f => f.rows[0].pr_body_sha256 = 'bad', f => f.rows.push({ verdict: 'REVOKED' }),
+    f => { const c = f.comments(); c[0].user = { ...ownerUser, id: 111 }; f.comments = () => c; },
+    f => { const c = f.comments(); c[1].updated_at = 'later'; f.comments = () => c; },
+    f => { const c = f.comments(); c[0].body = marker({}, 1).replace('{}', '{'); f.comments = () => c; },
+    f => { const c = f.comments(); delete c[0].created_at; f.comments = () => c; },
+    f => { f.pr.number = f.context.payload.issue.number = f.last.pull_number = 75; },
+  ]) {
+    const f = campaign(66);
+    change(f);
+    assert.equal(await f.run(), 'failure', String(change));
+  }
+});
+
+test('a correction needs the actual parent, exact PR CI and every finding and round', async () => {
+  for (const change of [
+    f => { f.rows[2].verdict = 'CHANGES'; f.rows[2].findings = ['a']; },
+    f => { f.rows[0].head_sha = f.rows[1].head_sha = f.last.rounds[0].head_sha = sha('4'); },
+    f => f.last.rounds.shift(), f => f.rows[0].review_id = f.rows[3].review_id,
+    f => f.rows[2].verdict = 'UNVERIFIED', f => f.rows[1].findings.push('missing'),
+    f => f.rows[0].findings = [], f => f.last.rounds[0].base_sha = tip, f => f.diverged = true,
+    f => f.last.fixes.pop(), f => f.last.fixes[0].before = 'passed', f => f.last.fixes[1].test = '',
+    f => f.rows[4].verdict = 'NEEDS_EVIDENCE', f => f.rows[5].verdict = 'CLEAR',
+    f => f.commit.parents.push({ sha: tip }), f => f.commit.parents[0].sha = tip,
+    f => f.ciRun.event = 'workflow_dispatch', f => f.ciRun.head_sha = tip,
+    f => f.ciRun.path = 'other.yml', f => f.ciRun.repository.full_name = 'other/repo',
+    f => f.ciRun.head_repository.full_name = 'other/repo', f => f.ciRun.workflow_id++,
+    f => f.ciRun.pull_requests[0].number++, f => f.ciRun.conclusion = 'failure',
+    f => f.job.conclusion = 'skipped', f => f.job.name = 'verify-ignored-label', f => f.job.head_sha = tip,
+  ]) {
+    const f = campaign(63);
+    change(f);
+    assert.equal(await f.run(), 'failure', String(change));
+  }
+});
+
+test('a withdrawal between technical and supplementary records or after the pair invalidates it', async () => {
+  for (const n of [63, 66]) {
+    for (const after of [false, true]) {
+      const f = campaign(n);
+      const step = f.last.rounds?.at(-1) || f.last;
+      const objection = { ...f.rows[step.technical - 1], verdict: 'CHANGES', effort: undefined };
+      if (after) f.rows.push(objection);
+      else f.rows.splice(step.supplementary++ - 1, 0, objection);
+      assert.equal(await f.run(), 'failure');
+    }
+  }
+});
+
+test('an empty trusted archive blocks the exception without disabling ordinary review', async () => {
+  const { createRequire } = await import('node:module');
+  const registry = createRequire(import.meta.url)('../.github/grouped-reviews.json');
+  const original = registry.pulls;
+  try {
+    registry.pulls = {};
+    assert.equal(await campaign(66).run(), 'failure');
+    assert.equal(await campaign(63).run(), 'failure');
+    assert.equal(await fixture().run(), 'success');
+  } finally { registry.pulls = original; }
+});
+
+test('use the live stack target, recheck owner records, body and head at decision time', async () => {
+  const ok = campaign(68);
+  ok.pr.base.sha = ok.base;
+  assert.equal(await ok.run(), 'success');
+  for (const mutate of [
+    f => f.pr.body += ' ', f => f.target = tip, f => f.pr.base.ref = 'moved',
+    f => f.pr.user.id++, f => f.pr.merged = true, f => f.rows.pop(),
+  ]) {
+    const f = campaign(68);
+    const comments = f.comments;
+    let calls = 0;
+    f.comments = () => {
+      if (++calls === 2) mutate(f);
+      return comments();
+    };
+    assert.notEqual(await f.run(), 'success', String(mutate));
+  }
+});
+
+test('metadata events only wake the trusted consumer and cannot redirect the decision', async () => {
+  const notification = read('.github/workflows/review-metadata.yml');
+  assert.match(notification, /permissions: \{\}/);
+  assert.doesNotMatch(notification, /checkout|artifact|\$\{\{|pull_request_target/);
+  assert.match(workflow, /Review metadata/);
+  assert.match(workflow, /\/scripts\/review-archive.cjs/);
+  assert.match(workflow, /\/\.github\/grouped-reviews.json/);
+  const f = campaign(66);
+  f.context.eventName = 'workflow_run';
+  f.context.payload.workflow_run = { event: 'pull_request', name: 'Review metadata',
+    head_sha: f.pr.head.sha, pull_requests: [{ number: 75 }] };
+  assert.equal(await f.run(), 'success');
+  assert.equal(f.statuses.length, 1);
+});
+
+test('reject ambiguous receipts, extra approvals, invalid effort and mixed evidence', async () => {
+  for (const mutate of [
+    f => f.last.effort = 'low', f => f.last.round = 4, f => f.last.reviewer_model = astra,
+    f => f.rows[0].target_sha = tip, f => f.rows[1].author_effort = 'medium',
+    f => f.rows[1].findings = [null], f => f.rows[0].evidence_sha256 = 'bad',
+    f => f.rows[1].review_id = archive.sources[1].astra, f => f.rows[1].base_sha = target,
+    f => f.rows[1].head_sha = head, f => f.last.supplementary = 1,
+    f => { const c = f.comments(); c[0].id = c[1].id; f.comments = () => c; },
+    f => { const c = f.comments(); c[0].body += '\n```json\n{}\n```'; f.comments = () => c; },
+  ]) {
+    const f = campaign(66);
+    mutate(f);
+    assert.equal(await f.run(), 'failure', String(mutate));
+  }
 });

@@ -1,6 +1,6 @@
 import { spawnSync } from 'node:child_process';
 import { expect, it } from 'vitest';
-import { invoke } from '../src/shop/operations.js';
+import { invoke, prepare } from '../src/shop/operations.js';
 
 function session(messages: unknown[]) {
   const child = spawnSync(process.execPath, ['dist/shop-mcp.js'], {
@@ -98,11 +98,55 @@ it('bounds the batch queue without delaying ping or scheduling malformed message
   const batch = Array.from({ length: 9 }, (_, i) => ({ ...job, id: i + 10 }));
   const replies = session([...start, { ...job, id: undefined }, { ...job, id: { private: true } },
     { ...job, jsonrpc: '1.0' }, call('recovery.rehearse', { mode: 'unknown' }), ...batch, { jsonrpc: '2.0', id: 90, method: 'ping' }]);
-  expect(replies.slice(1, 6)).toMatchObject([
-    { id: null, error: { code: -32600 } }, { id: null, error: { code: -32600 } },
-    { id: 'recovery.rehearse', error: { code: -32602 } },
-    { id: 18, error: { code: -32001 } }, { id: 90, result: {} },
-  ]);
-  expect(replies.slice(6).map(r => r.id)).toEqual([10, 11, 12, 13, 14, 15, 16, 17]);
-  for (const reply of replies.slice(6)) expect(reply.result.structuredContent.decision).toBe('interrupted');
+  expect(replies).toHaveLength(14);
+  expect(replies.filter(r => r.id === null).map(r => r.error.code)).toEqual([-32600, -32600]);
+  expect(replies.find(r => r.id === job.id)?.error.code).toBe(-32602);
+  const busy = replies.find(r => r.id === 18);
+  const ping = replies.find(r => r.id === 90);
+  expect(busy?.error.code).toBe(-32001);
+  expect(ping?.result).toEqual({});
+  const accepted = replies.filter(r => r.id >= 10 && r.id <= 17);
+  expect(accepted.map(r => r.id)).toEqual([10, 11, 12, 13, 14, 15, 16, 17]);
+  for (const reply of accepted) expect(reply.result.structuredContent.decision).toBe('interrupted');
+  // Both responses must arrive before the entire queue drains.
+  expect(replies.indexOf(busy)).toBeLessThan(replies.indexOf(accepted.at(-1)));
+  expect(replies.indexOf(ping)).toBeLessThan(replies.indexOf(accepted.at(-1)));
 }, 12000);
+
+it('isolates limits on every execution of a prepared operation', () => {
+  const map = prepare('estate.map', {});
+  const result = map();
+  const original = [...result.limits];
+  try {
+    result.limits.length = 0;
+    expect(map().limits).toEqual(original);
+    expect(invoke('behavior.compare', { rule: 'weekday' }).limits).toEqual(original);
+  } finally { result.limits.splice(0, result.limits.length, ...original); }
+});
+
+it('returns an error on a silent worker exit and drains the next batch', () => {
+  const script = `
+    import threads from 'node:worker_threads';
+    import { syncBuiltinESMExports } from 'node:module';
+    const Worker = threads.Worker;
+    let first = true;
+    threads.Worker = class extends Worker {
+      constructor(url, options) {
+        if (!first) return new Worker(url, { ...options, execArgv: [] });
+        first = false;
+        super(new URL('data:text/javascript,void%200'), { execArgv: [] });
+      }
+    };
+    syncBuiltinESMExports();
+    await import('./dist/shop-mcp.js');
+  `;
+  const job = call('recovery.rehearse', { mode: 'interrupt' });
+  const child = spawnSync(process.execPath, ['--input-type=module', '-e', script], {
+    input: [...start, { ...job, id: 2 }, { ...job, id: 3 }].map(m => JSON.stringify(m)).join('\n') + '\n',
+    encoding: 'utf8', timeout: 8000,
+  });
+  expect(child.status, child.stderr).toBe(0);
+  const replies = child.stdout.trim().split('\n').map(line => JSON.parse(line));
+  expect(replies).toMatchObject([{ id: 1 }, { id: 2, error: { code: -32603 } },
+    { id: 3, result: { structuredContent: { decision: 'interrupted' } } }]);
+});

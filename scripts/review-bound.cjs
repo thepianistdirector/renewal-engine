@@ -118,7 +118,8 @@ async function history(build, id, entries, mergeBase) {
 
 async function evaluate({ entries, pr, repo, base, target, mergeBase }) {
   const builds = entries.filter(x => x.kind === 'build' && x.record.head_sha === pr.head.sha &&
-    x.record.base_sha === base && x.record.target_sha === target);
+    x.record.base_sha === base && x.record.target_sha === target &&
+    x.record.pr_body_sha256 === bodyHash(pr.body));
   check(builds.length === 1);
   const { record: build, id } = builds[0];
   check(build.repo === repo && build.pr === pr.number);
@@ -143,7 +144,18 @@ async function evaluate({ entries, pr, repo, base, target, mergeBase }) {
     check(r.verdict === 'APPROVE' && (r.findings === undefined || (Array.isArray(r.findings) && !r.findings.length)));
     approved.add(reviewer.model);
   }
-  return { build, receipt, approved: approved.size };
+  return { build, receipt, approved: approved.size, confirmed: approved };
+}
+
+// Only a veto is durable. Neither a previous success nor a status producer
+// can supply a vote. A removed owner record requires a new head.
+function erased(context, owner) {
+  if (context.eventName !== 'issue_comment') return false;
+  const { action, comment, changes } = context.payload;
+  if (comment?.user?.id !== owner.id || comment.user.login !== owner.login || comment.user.type !== 'User') return false;
+  if (action !== 'edited' && action !== 'deleted') return false;
+  const old = action === 'deleted' ? comment.body : changes?.body?.from;
+  return typeof old !== 'string' || old.trimStart().startsWith('<!-- review-bound ');
 }
 
 async function run({ github, context, core, readCI }) {
@@ -164,63 +176,93 @@ async function run({ github, context, core, readCI }) {
     check(validSha(data.merge_base_commit.sha));
     return data.merge_base_commit.sha;
   };
-  let n;
-  if (context.eventName === 'issue_comment' && issue?.pull_request) n = issue.number;
+  const refresh = context.eventName === 'workflow_run' && trigger?.name === 'Review metadata' &&
+    trigger.event === 'push' && text(trigger.head_branch) && validSha(trigger.head_sha);
+  const upstream = context.eventName === 'workflow_run' && trigger?.event === 'pull_request' &&
+    trigger.name === 'Review metadata' && text(trigger.head_branch) && validSha(trigger.head_sha);
+  let numbers;
+  if (refresh || upstream) {
+    // A push notification carries no authority. Resolve every affected PR again.
+    const open = await github.paginate(pulls.list, { ...scope, state: 'open', per_page: 100 });
+    numbers = open.filter(p => (refresh && trigger.head_branch === meta.default_branch) ||
+      (upstream && p.head.sha === trigger.head_sha) || p.base.ref === trigger.head_branch).map(p => p.number);
+  } else if (context.eventName === 'issue_comment' && issue?.pull_request) numbers = [issue.number];
   else if (context.eventName === 'workflow_run' && trigger?.event === 'pull_request' &&
     ['CI', 'Review metadata'].includes(trigger.name) && validSha(trigger.head_sha)) {
-    n = (await matches(trigger.head_sha))[0]?.number;
+    numbers = (await matches(trigger.head_sha)).map(p => p.number);
+  } else return;
+
+  let failed = false;
+  for (const number of numbers) {
+    try { await decide(number); } catch { failed = true; }
   }
-  if (!Number.isSafeInteger(n) || n < 1) return;
-  const get = async () => (await pulls.get({ ...scope, pull_number: n })).data;
-  const read = async () => records(await github.paginate(issues.listComments, {
-    ...scope, issue_number: n, per_page: 100,
-  }), meta.owner);
-  const pr = await get();
-  if (pr.state !== 'open' || pr.merged || !await trusted()) return;
-  const head = pr.head.sha;
-  if (context.eventName === 'workflow_run' && head !== trigger.head_sha) return;
-  check(pr.number === n && validSha(head) && pr.base.repo.full_name === repo);
-  let state = 'failure', description = 'Missing, invalid or stale owner evidence';
-  try {
-    const target = await branch(pr.base.ref);
-    check(validSha(target) && Number.isSafeInteger(pr.user.id));
-    // An inconsistent target can veto a decision. It never supplies model authority.
-    const { data } = await repos.getContent({ ...scope, path, ref: target });
-    check(isDeepStrictEqual(JSON.parse(Buffer.from(data.content, 'base64').toString()), models));
-    const base = await mergeBase(target, head);
-    const entries = await read();
-    const binding = { entries, pr, repo, base, target, mergeBase };
-    const isGroup = entries.some(({ record: r }) =>
-      r.kind === 'grouped_review' || r.kind === 'builder_correction' || r.mode === 'neon-quota-outage');
-    let next = 'success', message;
-    if (isGroup) {
-      const last = entries.at(-1).record;
-      // Accept the reference effort field on archived declarations only. Both spellings
-      // together are ambiguous and fail the same single-line check as ordinary builds.
-      consistent(pr.body, last, true);
-      message = await archived({ ...binding, owner: meta.owner, readCI,
-        getCommit: async ref => (await repos.getCommit({ ...scope, ref })).data });
-    } else {
-      const result = await evaluate(binding);
-      next = result.approved === 2 ? 'success' : 'pending';
-      message = (next === 'success' ? 'Two independent approvals ' : 'Awaiting independent approvals ') + result.receipt;
+  if (failed) throw new Error('Could not refresh every review status');
+
+  async function decide(n) {
+    check(Number.isSafeInteger(n) && n > 0);
+    const get = async () => (await pulls.get({ ...scope, pull_number: n })).data;
+    const read = async () => records(await github.paginate(issues.listComments, {
+      ...scope, issue_number: n, per_page: 100,
+    }), meta.owner);
+    const pr = await get();
+    if (pr.state !== 'open' || pr.merged) return;
+    const head = pr.head.sha;
+    if (!refresh && context.eventName === 'workflow_run' && head !== trigger.head_sha &&
+        !(upstream && pr.base.ref === trigger.head_branch)) return;
+    check(pr.number === n && validSha(head) && pr.base.repo.full_name === repo);
+    const lost = 'Withdrawn or removed evidence on PR #' + n + '. New head required';
+    const report = (state, description) => repos.createCommitStatus({ ...scope, sha: head, state, description,
+      context: 'review-bound', target_url: 'https://github.com/' + repo + '/actions/runs/' + context.runId });
+    if (erased(context, meta.owner)) return report('failure', lost);
+    let state = 'failure', description = 'Missing, invalid or stale owner evidence';
+    try {
+      check(await trusted());
+      const target = await branch(pr.base.ref);
+      check(validSha(target) && Number.isSafeInteger(pr.user.id));
+      // An inconsistent target can veto a decision. It never supplies model authority.
+      const { data } = await repos.getContent({ ...scope, path, ref: target });
+      check(isDeepStrictEqual(JSON.parse(Buffer.from(data.content, 'base64').toString()), models));
+      const base = await mergeBase(target, head);
+      const entries = await read();
+      if (entries.some(({ record }) => record.head_sha === head &&
+        ['REVOKED', 'WITHDRAWN'].includes(record.verdict))) return report('failure', lost);
+      const binding = { entries, pr, repo, base, target, mergeBase };
+      const isGroup = entries.some(({ record: r }) =>
+        r.kind === 'grouped_review' || r.kind === 'builder_correction' || r.mode === 'neon-quota-outage');
+      let next = 'success', message;
+      if (isGroup) {
+        const last = entries.at(-1).record;
+        // Accept the reference effort field on archived declarations only. Both spellings
+        // together are ambiguous and fail the same single-line check as ordinary builds.
+        consistent(pr.body, last, true);
+        message = await archived({ ...binding, owner: meta.owner, readCI,
+          getCommit: async ref => (await repos.getCommit({ ...scope, ref })).data });
+      } else {
+        const result = await evaluate(binding);
+        next = result.approved === 2 ? 'success' : 'pending';
+        message = (next === 'success' ? 'Two independent approvals ' : 'Awaiting independent approvals ') + result.receipt;
+      }
+      const open = await matches(head);
+      check(open.length === 1 && open[0].number === n);
+      check(isDeepStrictEqual(entries, await read()) && await branch(pr.base.ref) === target &&
+        await mergeBase(target, head) === base);
+      // Read all pages, including vetoes predating the latest status.
+      const prior = await github.paginate(repos.listCommitStatusesForRef, { ...scope, ref: head, per_page: 100 });
+      check(Array.isArray(prior) && !prior.some(s => s.context === 'review-bound' &&
+        s.state === 'failure' && s.description === lost && s.creator?.login === 'github-actions[bot]'));
+      const latest = await get();
+      check(latest.state === 'open' && !latest.merged && latest.head.sha === head &&
+        latest.user.id === pr.user.id && latest.body === pr.body && latest.base.ref === pr.base.ref &&
+        latest.base.repo.full_name === repo && latest.head.repo?.full_name === pr.head.repo?.full_name);
+      check(await branch(pr.base.ref) === target && await trusted());
+      state = next;
+      description = message;
+      core.info(description);
+    } catch {
+      core.info('Review evidence could not be verified');
     }
-    const open = await matches(head);
-    check(open.length === 1 && open[0].number === n);
-    check(isDeepStrictEqual(entries, await read()) && await branch(pr.base.ref) === target &&
-      await mergeBase(target, head) === base);
-    const latest = await get();
-    check(latest.state === 'open' && !latest.merged && latest.head.sha === head &&
-      latest.user.id === pr.user.id && latest.body === pr.body && latest.base.ref === pr.base.ref &&
-      latest.base.repo.full_name === repo && latest.head.repo?.full_name === pr.head.repo?.full_name);
-    state = next;
-    description = message;
-    core.info(description);
-  } catch {
-    core.info('Review evidence could not be verified');
+    await report(state, description);
   }
-  if (await trusted()) await repos.createCommitStatus({ ...scope, sha: head, state, description,
-    context: 'review-bound', target_url: 'https://github.com/' + repo + '/actions/runs/' + context.runId });
 }
 
 module.exports = { run, panel, records, evaluate };

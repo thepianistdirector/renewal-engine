@@ -21,8 +21,10 @@ function api(key) {
 }
 
 async function preflight(args, get = api) {
-  const [n, author, ...reviewers] = args;
-  check(args.length === 4 && /^[1-9][0-9]*$/.test(n) && Number.isSafeInteger(Number(n)),
+  const [n, author, first, second, mode, reviewer] = args;
+  const reviewers = [first, second];
+  const confirmation = args.length === 6 && mode === '--confirm' && reviewers.some(token => token.split('@')[0] === reviewer);
+  check((args.length === 4 || confirmation) && /^[1-9][0-9]*$/.test(n) && Number.isSafeInteger(Number(n)),
     'Expected PR number and three exact model@effort arguments');
   const meta = get('');
   check(meta.full_name === repo && Number.isSafeInteger(meta.owner.id), 'Unexpected repository');
@@ -47,8 +49,10 @@ async function preflight(args, get = api) {
   const base = mergeBase(target, pr.head.sha);
   const read = () => records(get('issues/' + n + '/comments?per_page=100'), meta.owner);
   const entries = read();
-  const { build, receipt, approved } = await evaluate({ entries, pr, repo, base, target, mergeBase });
-  check(build.route === 'REVIEW' && !approved, 'Final correction or review already in progress');
+  const { build, receipt, approved, confirmed } = await evaluate({ entries, pr, repo, base, target, mergeBase });
+  if (confirmation) {
+    check(build.route === 'BUILDER_FIXED' && !confirmed.has(reviewer), 'No outstanding confirmation for this model');
+  } else check(build.route === 'REVIEW' && !approved, 'Final correction or review already in progress');
   const requested = build.reviewers.map(r => r.model + '@' + r.effort);
   check(author === build.author_model + '@' + build.author_effort && isDeepStrictEqual(requested, reviewers),
     'Panel or effort differs from the owner record');
@@ -58,7 +62,8 @@ async function preflight(args, get = api) {
   const id = status.target_url?.match(/\/actions\/runs\/(\d+)$/)?.[1];
   check(id && status.target_url === 'https://github.com/' + repo + '/actions/runs/' + id, 'Missing run link');
   const run = get('actions/runs/' + id);
-  check(run.path === workflow && run.status === 'completed' && run.workflow_id === consumer.id && run.html_url === status.target_url && run.event === 'issue_comment' &&
+  check(run.path === workflow && run.status === 'completed' && run.workflow_id === consumer.id && run.html_url === status.target_url &&
+    ['issue_comment', 'workflow_run'].includes(run.event) &&
     run.conclusion === 'success' && run.head_sha === sha, 'No successful receipt consumer on the default revision');
   check(isDeepStrictEqual(entries, read()), 'Evidence changed during preflight');
   const latest = get('pulls/' + n);

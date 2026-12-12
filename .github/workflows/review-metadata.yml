@@ -1,7 +1,9 @@
 name: Review metadata
 on:
+  push:
+    branches: ['**']
   pull_request:
-    types: [edited]
+    types: [edited, synchronize]
 permissions: {}
 jobs:
   notify:

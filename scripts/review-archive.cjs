@@ -29,28 +29,55 @@ async function publicCI(path) {
   return response.json();
 }
 
+async function verifiedJob(readCI, workflow, number, id, heads, outcome) {
+  check(Number.isSafeInteger(id) && id > 0);
+  const run = await readCI('runs/' + id);
+  const head = run.head_sha;
+  check(run.id === id && run.workflow_id === workflow.id && run.path === workflow.path &&
+    run.event === 'pull_request' && heads.has(head) && run.status === 'completed' &&
+    run.conclusion === outcome && run.repository.full_name === project && run.head_repository.full_name === project &&
+    run.pull_requests.some(p => p.number === number && p.head.sha === head));
+  const { jobs } = await readCI('runs/' + id + '/jobs');
+  const matches = jobs.filter(j => j.name === 'verify');
+  check(matches.length === 1 && matches[0].run_id === id && matches[0].head_sha === head &&
+    matches[0].status === 'completed' && matches[0].conclusion === outcome);
+  return matches[0];
+}
+
+function regression(job, name) {
+  const steps = job.steps.filter(s => s.name === name);
+  check(steps.length === 1 && steps[0].status === 'completed' && steps[0].conclusion === job.conclusion);
+  return steps[0];
+}
+
 async function verifyCorrection(record, findings, pr, parent, getCommit, readCI) {
   check(findings.size && Array.isArray(record.fixes) && record.fixes.length === findings.size);
-  for (const fix of record.fixes) {
-    check(findings.delete(fix.id) && [fix.finding, fix.correction, fix.test, fix.before, fix.after].every(text));
-    check(fix.before.trim() !== fix.after.trim());
-  }
-  const id = record.check_run_id;
-  check(record.reviewed_parent === parent && text(record.checks) && Number.isSafeInteger(id) && id > 0);
+  check(record.reviewed_parent === parent && text(record.checks));
   const head = pr.head.sha;
   const commit = await getCommit(head);
   check(commit.sha === head && commit.parents.length === 1 && commit.parents[0].sha === parent);
   const workflow = await readCI('workflows/ci.yml');
-  const run = await readCI('runs/' + id);
   check(workflow.path === '.github/workflows/ci.yml' && Number.isSafeInteger(workflow.id));
-  check(run.id === id && run.workflow_id === workflow.id && run.path === workflow.path &&
-    run.event === 'pull_request' && run.head_sha === head && run.status === 'completed' &&
-    run.conclusion === 'success' && run.repository.full_name === project && run.head_repository.full_name === project &&
-    run.pull_requests.some(p => p.number === pr.number && p.head.sha === head));
-  const { jobs } = await readCI('runs/' + id + '/jobs');
-  const matches = jobs.filter(j => j.name === 'verify');
-  check(matches.length === 1 && matches[0].run_id === id && matches[0].head_sha === head &&
-    matches[0].status === 'completed' && matches[0].conclusion === 'success');
+  const green = await verifiedJob(readCI, workflow, pr.number, record.check_run_id, new Set([head]), 'success');
+  const failures = new Map();
+  for (const fix of record.fixes) {
+    const heads = findings.get(fix.id);
+    check(heads && [fix.finding, fix.correction, fix.test, fix.before, fix.after].every(text));
+    check(fix.before.trim() !== fix.after.trim() && !/[\]\r\n]/.test(fix.id) && !/[\r\n]/.test(fix.test));
+    findings.delete(fix.id);
+    // Text alone never qualifies. Bind each named step to authenticated Actions
+    // results on a reviewed revision carrying this finding and on the correction.
+    const id = fix.before_run_id;
+    if (!failures.has(id)) {
+      failures.set(id, await verifiedJob(readCI, workflow, pr.number, id, heads, 'failure'));
+    }
+    const red = failures.get(id);
+    check(heads.has(red.head_sha));
+    const name = 'Regression [' + fix.id + '] ' + fix.test;
+    const end = regression(red, name).completed_at;
+    const start = regression(green, name).started_at;
+    check(text(end) && text(start) && Date.parse(end) < Date.parse(start));
+  }
 }
 
 async function archived({ entries, pr, repo, owner, base, target, mergeBase, getCommit, readCI = publicCI }) {
@@ -73,7 +100,7 @@ async function archived({ entries, pr, repo, owner, base, target, mergeBase, get
   const final = steps.at(-1);
   check(pin.reviewed === final.head_sha && pin.base === final.base_sha && pin.opus === 'APPROVE');
   check(fixed ? pin.reviewed !== head && pin.astra === 'FINDINGS' : pin.astra === 'CLEAR');
-  const sources = new Set(), findings = new Set();
+  const sources = new Set(), findings = new Map();
   // The referenced records must be the uninterrupted final sequence. An objection
   // between the two results, even one without effort or a reviewer, invalidates it.
   const pairCount = steps.length * 2;
@@ -112,7 +139,10 @@ async function archived({ entries, pr, repo, owner, base, target, mergeBase, get
       if (!fixed || r.evidence_sha256 !== undefined) check(r.evidence_sha256 === pin.digest);
       check(Array.isArray(r.findings) && r.findings.every(text));
       check(['APPROVE', 'CLEAR'].includes(r.verdict) ? !r.findings.length : r.findings.length > 0);
-      for (const finding of r.findings) findings.add(finding);
+      for (const finding of r.findings) {
+        if (!findings.has(finding)) findings.set(finding, new Set());
+        findings.get(finding).add(step.head_sha);
+      }
     }
   }
   if (fixed) await verifyCorrection(last, findings, pr, pin.reviewed, getCommit, readCI);

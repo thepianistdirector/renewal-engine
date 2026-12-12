@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+import { writeFileSync } from 'node:fs';
+import { reviewHtml } from './shop/report.js';
 import { localFiles } from './shop/files.js';
 import { invoke } from './shop/operations.js';
 import { rules, type Rule } from './shop/settlement.js';
@@ -11,7 +13,16 @@ function attempt(run: () => void) {
 }
 
 const [operation, value, format, ...extra] = process.argv.slice(2);
-if (operation && ['init', 'export', 'preview', 'accept', 'check'].includes(operation)) {
+if (operation === 'report' && value && !value.startsWith('-') && format === undefined) {
+  try {
+    const html = reviewHtml();
+    writeFileSync(value, html, { flag: 'wx', mode: 0o600 });
+    console.log('Review created. Open the HTML file offline.');
+  } catch {
+    console.error('Could not create the report. Check Python, fixture results and the new output path.');
+    process.exitCode = 2;
+  }
+} else if (operation && ['init', 'export', 'preview', 'accept', 'check'].includes(operation)) {
   try {
     process.exitCode = localFiles(process.argv.slice(2));
   } catch (error) {
@@ -74,6 +85,6 @@ if (operation && ['init', 'export', 'preview', 'accept', 'check'].includes(opera
   console.error('       node dist/shop.js rehearse <calendar|weekday|interrupt>');
   console.error('       node dist/shop.js init <policy> | export <policy> <new-folder> <case>...');
   console.error('       node dist/shop.js preview <policy> <reply> | accept <policy> <reply> <review-id> <new-file>');
-  console.error('       node dist/shop.js check <policy>');
+  console.error('       node dist/shop.js check <policy> | report <new.html>');
   process.exitCode = 2;
 }

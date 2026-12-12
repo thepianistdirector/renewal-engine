@@ -174,7 +174,8 @@ if (!process.exitCode) {
   }
 
   for (const wave of plan.waves) {
-    if (data.waves.find(w => w.id === wave.id)?.outcome !== wave.outcome) {
+    const catalog = data.waves.find(w => w.id === wave.id);
+    if (!catalog || !validId(catalog.outcome) || catalog.outcome !== wave.outcome) {
       fail(`Inconsistent demo for ${wave.id}`);
     }
     for (const { id, taskId } of wave.quests) {

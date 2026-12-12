@@ -55,7 +55,14 @@ export function mapProject(root: string, rules: readonly Rule[]): FileMap[] {
   function walk(folder: string) {
     for (const entry of readdirSync(join(root, folder), { withFileTypes: true })) {
       const relative = folder ? folder + '/' + entry.name : entry.name;
-      if (entry.isDirectory() && !skipped.has(entry.name)) {
+      // Never enter generated trees. A nested output-like name may also hide source.
+      const ambiguous = folder && entry.isDirectory() && ['build', 'out', 'generated'].includes(entry.name);
+      if (ambiguous || (entry.isFile() && /\.(jsx|[mc]ts)$/.test(entry.name))) {
+        files.push({ file: relative, edits: [], review: [{
+          file: relative, line: 1, column: 1, ruleId: 'mapper',
+          reason: ambiguous ? 'Skipped possible generated directory' : 'Skipped unsupported source extension',
+        }] });
+      } else if (entry.isDirectory() && !skipped.has(entry.name)) {
         walk(relative);
       } else if (entry.isFile() && supported.test(entry.name) && !entry.name.endsWith('.d.ts')) {
         const bytes = readFileSync(join(root, relative));

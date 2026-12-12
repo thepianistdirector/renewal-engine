@@ -68,3 +68,19 @@ it('rejects non-UTF-8 bytes without rewriting or substituting them', ({ onTestFi
   expect(() => mapProject(dir, [rule])).toThrow('legacy.js');
   expect(readFileSync(file)).toEqual(bytes);
 });
+
+it('surfaces unexamined source candidates without rewriting unsupported formats', ({ onTestFinished }) => {
+  const dir = mkdtempSync(join(tmpdir(), 'unexamined-'));
+  onTestFinished(() => rmSync(dir, { recursive: true }));
+  for (const ext of ['jsx', 'mts', 'cts']) writeFileSync(join(dir, 'server.' + ext), 'app.del(1)');
+  for (const folder of ['out', 'build', 'generated']) {
+    mkdirSync(join(dir, 'src', folder), { recursive: true });
+    writeFileSync(join(dir, 'src', folder, 'routes.ts'), 'app.del(1)');
+  }
+  const maps = mapProject(dir, [rule]);
+  expect(maps.map(m => m.file)).toEqual(['server.cts', 'server.jsx', 'server.mts', 'src/build', 'src/generated', 'src/out']);
+  for (const map of maps) {
+    expect(map.edits).toHaveLength(0);
+    expect(map.review[0]?.reason).toContain('Skipped');
+  }
+});

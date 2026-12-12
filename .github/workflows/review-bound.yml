@@ -76,10 +76,19 @@ jobs:
               return;
             }
 
+            const astra = 'gpt-6.3-astra';
+            if (lookupFamily(allowlist, astra) !== 'openai' || Object.hasOwn(allowlist, 'gpt-6.2-astra')) {
+              await reportStatus('failure', 'Base review policy is stale. Update the target before review.');
+              return;
+            }
+
             const body = pr.body || '';
-            const builtByMatch = body.match(/^Built-by:\s*(\S+)\s*$/m);
+            const lines = body.split(/\r?\n/);
+            const declarations = lines.filter(line => /^[ \t]*Built-by\b/i.test(line));
+            const builtByMatch = declarations.length === 1 &&
+              declarations[0].match(/^Built-by:[ \t]*(\S+)[ \t]*$/);
             if (!builtByMatch) {
-              await reportStatus('failure', 'PR body missing "Built-by: <model-id>" line');
+              await reportStatus('failure', 'PR requires exactly one complete Built-by line');
               return;
             }
             const builtBy = builtByMatch[1];
@@ -90,11 +99,11 @@ jobs:
             }
 
             // Effort is a separate declaration, never an alias or a model ID suffix.
-            const astra = 'gpt-6.3-astra';
             const highEnough = level => level === 'high' || level === 'xhigh';
             if (builtBy === astra) {
-              const efforts = [...body.matchAll(/^Build-effort:[ \t]*([^\r\n]*)/gm)];
-              if (efforts.length !== 1 || !highEnough(efforts[0][1].trim())) {
+              const efforts = lines.filter(line => /^[ \t]*Build-effort\b/i.test(line));
+              const effort = efforts.length === 1 && efforts[0].match(/^Build-effort:[ \t]*(\S+)[ \t]*$/);
+              if (!effort || !highEnough(effort[1])) {
                 await reportStatus('failure', 'Astra requires a single Build-effort of high or xhigh');
                 return;
               }
@@ -125,7 +134,10 @@ jobs:
               if (rec.author_model !== builtBy) continue;
               const reviewerFamily = lookupFamily(allowlist, rec.reviewer_model);
               if (!reviewerFamily || reviewerFamily === authorFamily) continue;
-              const eligibleEffort = rec.reviewer_model !== astra || highEnough(rec.reviewer_effort);
+              // Historical v1 producers write effort. Reject conflicting declarations.
+              const level = Object.hasOwn(rec, 'effort') ? rec.effort : rec.reviewer_effort;
+              const eligibleEffort = rec.reviewer_model !== astra ||
+                (highEnough(level) && (!Object.hasOwn(rec, 'reviewer_effort') || rec.reviewer_effort === level));
               if (rec.verdict === 'APPROVE' && eligibleEffort) {
                 approvedFamilies.set(reviewerFamily, rec.reviewer_model);
               } else {

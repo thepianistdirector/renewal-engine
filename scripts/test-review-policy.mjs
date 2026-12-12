@@ -17,8 +17,8 @@ const opus = 'claude-opus-5-5';
 const gemini = 'gemini-4-neon';
 const sha = '1'.repeat(40);
 
-async function verdict(author, reviewers, effort = 'high', base = policy) {
-  const body = 'Built-by: ' + author + '\n' + (effort ? 'Build-effort: ' + effort : '');
+async function verdict(author, reviewers, effort = 'high', base = policy, declaration = 'Built-by: ' + author) {
+  const body = declaration + '\n' + (effort ? 'Build-effort: ' + effort : '');
   const comments = reviewers.map(([model, patch]) => ({
     user: { login: 'fixture' },
     body: '<!-- review-bound v1 -->\n```json\n' + JSON.stringify({
@@ -77,6 +77,43 @@ test('no aliases or rewritten history, and a proposed head cannot authorize itse
     assert.equal(await verdict(opus, [[id], [gemini]]), 'failure');
   }
   const historical = { [previous]: 'openai', [opus]: 'anthropic', [gemini]: 'google' };
-  assert.equal(await verdict(previous, [[opus], [gemini]], '', historical), 'success');
+  assert.equal(await verdict(previous, [[opus], [gemini]], '', historical), 'failure');
   assert.equal(await verdict(current, [[opus], [gemini]], 'high', historical), 'failure');
+});
+
+test('a stale target cannot authorize the retired model as author or reviewer', async () => {
+  const stale = { ...policy, [previous]: 'openai' };
+  assert.equal(await verdict(opus, [[previous], [gemini]], 'high', stale), 'failure');
+  assert.equal(await verdict(current, [[opus], [gemini]], 'high', stale), 'failure');
+  assert.equal(await verdict(previous, [[opus], [gemini]], 'high', stale), 'failure');
+  const missing = { [opus]: 'anthropic', [gemini]: 'google' };
+  assert.equal(await verdict(current, [[opus], [gemini]], 'high', missing), 'failure');
+});
+
+test('one complete author declaration must occupy one line', async () => {
+  const valid = 'Built-by: ' + current;
+  for (const line of ['Built-by:\n' + current, valid + ' extra', valid + '\n' + valid,
+    valid + '\nBuilt-by: unknown', valid + '\nBuilt-by: ' + opus, 'Built-by:  \n' + valid,
+    valid + '\nBuilt-by: two words', valid + '\n Built-by: ' + opus]) {
+    assert.equal(await verdict(current, [[opus], [gemini]], 'high', policy, line), 'failure', line);
+  }
+  assert.equal(await verdict(current, [[opus], [gemini]], 'high', policy, 'Summary\r\n' + valid + '\r'), 'success');
+});
+
+test('v1 effort is checked and contradictory effort fields fail closed', async () => {
+  const review = patch => verdict(opus, [[current, patch], [gemini]]);
+  for (const effort of ['high', 'xhigh']) {
+    assert.equal(await review({ effort, reviewer_effort: undefined }), 'success');
+  }
+  for (const effort of ['medium', 'low', '', null, 1]) {
+    assert.equal(await review({ effort, reviewer_effort: 'high' }), 'failure');
+    assert.equal(await review({ effort, reviewer_effort: undefined }), 'failure');
+  }
+  assert.equal(await review({ effort: 'high', reviewer_effort: 'low' }), 'failure');
+});
+
+test('malformed duplicate author effort cannot override a weak declaration', async () => {
+  for (const line of ['high\n  Build-effort: low', 'high\nBuild-effort : medium', 'high\nbuild-effort: unknown']) {
+    assert.equal(await verdict(current, [[opus], [gemini]], line), 'failure');
+  }
 });

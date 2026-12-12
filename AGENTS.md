@@ -39,3 +39,13 @@ Follow `.agents/skills/renewal-engine-validation/SKILL.md` for all implementatio
 - **Security & privacy:** Never commit secrets, tokens, or private repository data. No paid APIs, purchases, or external publications without explicit owner approval.
 - **Cross-family review (`review-bound`):** Every PR authored by an autonomous agent includes `Built-by: <executed-model-id>` in the PR body and requires `APPROVE` verdicts from two distinct non-author model families bound to the current head SHA, plus green CI.
 - **State files:** Keep `PROGRESS.md` and `BLOCKERS.md` accurate in the repository. Track milestone work in GitHub issues and `tanduna/quests.json`.
+
+## Review evidence for this policy revision
+
+Use one standalone `Built-by: <executed-model-id>` line. The current OpenAI ID is `gpt-6.3-astra`. An Astra author also needs one `Build-effort: high` or `Build-effort: xhigh` line backed by the actual run. Do not relabel a different or unknown model. Historical PRs supply no evidence that a producer emits this new author line. Verify producer support before relying on it.
+
+For an Astra reviewer the v1 verdict uses the JSON field `effort` with value `high` or `xhigh`. The reader also understands the draft field `reviewer_effort`. If both are present, they must agree. Missing or weaker evidence cannot qualify. Two distinct non-author families must independently approve the same head. For an OpenAI author those families are represented by Opus 5.5 and Gemini 4 Neon.
+
+The allowlist comes from the target branch. A proposed head cannot authorize itself. The updated reader refuses a target that still lists the retired ID or lacks its exact replacement. Existing targets keep their own workflow until an independently reviewed policy update reaches them. Preserve historical declarations and repeat the reviews on the resulting revisions. A manual CI success alone does not qualify a PR.
+
+Run `node --test scripts/test-review-policy.mjs` for synthetic events. The regular test suite runs the same checks. They issue no verdicts on GitHub.

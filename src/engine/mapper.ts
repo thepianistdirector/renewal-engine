@@ -4,7 +4,8 @@ import ts from 'typescript';
 import { validateEdits } from './edits.js';
 import type { FileMap, Rule } from './rule.js';
 
-const skipped = new Set(['.git', 'node_modules', 'dist', 'build', 'coverage', 'out', 'generated', '.next']);
+const excluded = new Set(['.git', 'node_modules']);
+const outputs = new Set(['dist', 'build', 'coverage', 'out', 'generated', '.next']);
 const supported = /\.(?:[cm]?js|tsx?)$/;
 
 /** Parse only. No imports, project configuration or source code are evaluated. */
@@ -55,14 +56,14 @@ export function mapProject(root: string, rules: readonly Rule[]): FileMap[] {
   function walk(folder: string) {
     for (const entry of readdirSync(join(root, folder), { withFileTypes: true })) {
       const relative = folder ? folder + '/' + entry.name : entry.name;
-      // Never enter generated trees. A nested output-like name may also hide source.
-      const ambiguous = folder && entry.isDirectory() && ['build', 'out', 'generated'].includes(entry.name);
+      // Output-like names may hide source at any depth. Report the boundary without entering it.
+      const ambiguous = entry.isDirectory() && outputs.has(entry.name);
       if (ambiguous || (entry.isFile() && /\.(jsx|[mc]ts)$/.test(entry.name))) {
         files.push({ file: relative, edits: [], review: [{
           file: relative, line: 1, column: 1, ruleId: 'mapper',
           reason: ambiguous ? 'Skipped possible generated directory' : 'Skipped unsupported source extension',
         }] });
-      } else if (entry.isDirectory() && !skipped.has(entry.name)) {
+      } else if (entry.isDirectory() && !excluded.has(entry.name)) {
         walk(relative);
       } else if (entry.isFile() && supported.test(entry.name) && !entry.name.endsWith('.d.ts')) {
         const bytes = readFileSync(join(root, relative));

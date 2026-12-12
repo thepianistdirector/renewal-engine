@@ -44,7 +44,9 @@ it('walks all five extensions without executing code or entering generated or li
     writeFileSync(join(dir, skip, 'bad.ts'), text);
   }
   symlinkSync(dir, join(dir, 'cycle'));
-  const files = mapProject(dir, [rule]);
+  const maps = mapProject(dir, [rule]);
+  const files = maps.filter(f => f.edits.length);
+  expect(maps.filter(f => !f.edits.length).map(f => f.file)).toEqual(['build', 'dist', 'generated']);
   expect(files.map(f => f.file)).toEqual(['file.cjs', 'file.js', 'file.mjs', 'file.ts', 'file.tsx']);
   for (const file of files) {
     expect(file.edits).toMatchObject([{ file: file.file, ruleId: 'method', line: 4, column: 8 }]);
@@ -73,12 +75,14 @@ it('surfaces unexamined source candidates without rewriting unsupported formats'
   const dir = mkdtempSync(join(tmpdir(), 'unexamined-'));
   onTestFinished(() => rmSync(dir, { recursive: true }));
   for (const ext of ['jsx', 'mts', 'cts']) writeFileSync(join(dir, 'server.' + ext), 'app.del(1)');
-  for (const folder of ['out', 'build', 'generated']) {
+  for (const folder of ['out', 'build', 'generated', '.next', 'dist', 'coverage']) {
     mkdirSync(join(dir, 'src', folder), { recursive: true });
     writeFileSync(join(dir, 'src', folder, 'routes.ts'), 'app.del(1)');
   }
   const maps = mapProject(dir, [rule]);
-  expect(maps.map(m => m.file)).toEqual(['server.cts', 'server.jsx', 'server.mts', 'src/build', 'src/generated', 'src/out']);
+  expect(maps.map(m => m.file)).toEqual([
+    'server.cts', 'server.jsx', 'server.mts', 'src/.next', 'src/build', 'src/coverage', 'src/dist', 'src/generated', 'src/out',
+  ]);
   for (const map of maps) {
     expect(map.edits).toHaveLength(0);
     expect(map.review[0]?.reason).toContain('Skipped');

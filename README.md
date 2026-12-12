@@ -1,10 +1,12 @@
 # Renewal Engine
 
-**Would your permanent redirect still be permanent after upgrading Express?** A server can start, send users to the right page and quietly change a 301 to a 302.
+**Can you switch the old system off?** A replacement can pass every check because it still calls the service you want to retire. In our fictional shop the monthly total even balances when two trade payouts land on the wrong dates.
 
-Renewal Engine helps open-source maintainers and JavaScript or TypeScript teams review framework upgrades locally. **Today** you can inspect the Express 4 → 5 recipe and run eight requests against a bundled app. The tests also show why the unchanged app fails on Express 5. Automatic migration and verification of your own service are still planned.
+Renewal Engine helps open-source maintainers and JavaScript or TypeScript teams review a framework upgrade locally. The aim is a small pull request you can review in an afternoon, with evidence of what changed and how to recover one failed step without losing earlier upgrades. The [2036 goal](ROADMAP.md) is to retire a decades-old estate across repositories, databases, hardware and languages with evidence at each cutoff.
 
-[Try the example](#try-the-example) · [First contribution](#first-contribution) · [Roadmap](ROADMAP.md) · [Tanduna](https://tanduna.com/projects/renewal-engine)
+- **On main** at `74b68fc7` you can [inspect an Express recipe](#try-the-example) and test eight baseline requests.
+- **In review** you can [try the shop](#rehearse-the-shop-cutoff) or [rehearse an Express upgrade](#try-the-draft-upgrade). Both use disposable fixtures. Neither operates on your production systems.
+- **Contribute** by [documenting a behavior](#first-contribution) that a replacement must preserve. Check [live quests](https://tanduna.com/projects/renewal-engine/quests) first.
 
 ## Try the example
 
@@ -22,15 +24,37 @@ node dist/cli.js inspect express-4-to-5 --json
 
 Expect green tests, including one that **expects startup to fail** on Express 5 because it removed `app.del`. Express 4 deprecation warnings are expected. The JSON lists five proposed rules and one fault check. Inspecting a recipe does not run those rules.
 
+## Rehearse the shop cutoff
+
+Use the fresh clone above, with Git and a trusted local `python3`. This [unmerged shop draft](https://github.com/thepianistdirector/renewal-engine/pull/73) is pinned so you can inspect the [code and scenario](https://github.com/thepianistdirector/renewal-engine/blob/1b2a736892f17805da95595549cb8f2451181163/docs/shop.md) before running it. Both draft examples fetch the GitHub PR ref and select the pinned commit. If that commit is unavailable, stop and check the PR for a revised guide. After integration use the corresponding guide on main.
+
+```sh
+(
+set -e
+git fetch --no-tags origin refs/pull/73/head
+git worktree add --detach ../renewal-shop 1b2a736892f17805da95595549cb8f2451181163
+cd ../renewal-shop
+pnpm install --frozen-lockfile
+pnpm run build
+node dist/shop.js map
+node dist/shop.js rehearse weekday
+node dist/shop.js report review.html
+)
+```
+
+Open `../renewal-shop/review.html`. Compare the wrong rule, interrupted journal conversion and correction. In the shop worktree try `node dist/shop.js advise winter` separately. Expect exit 1. The local model fits January and February but misplaces the March reserve. `node dist/shop.js rehearse calendar` stops step two and keeps the first upgrade. Its rule is wrong even with the book connected. `node dist/shop.js rehearse interrupt` exits 2 after restoring the checkpoint.
+
+[Review two cases offline](https://github.com/thepianistdirector/renewal-engine/blob/1b2a736892f17805da95595549cb8f2451181163/docs/shop.md#pass-two-counterexamples-to-another-reviewer) or [use the same operations from a client](https://github.com/thepianistdirector/renewal-engine/blob/1b2a736892f17805da95595549cb8f2451181163/docs/shop-clients.md). No model account is required. The shop uses a standard-library Python batch. The Pydantic migration remains a separate goal.
+
 ## Try the draft upgrade
 
-[PR #65](https://github.com/thepianistdirector/renewal-engine/pull/65) contains a [fixture-only rehearsal](https://github.com/thepianistdirector/renewal-engine/blob/7127ea61b4bd24a65026264e4112d41d6b62b700/docs/express-rehearsal.md). From the fresh checkout above, review that revision and use a separate worktree. The program accepts no project path.
+[PR #65](https://github.com/thepianistdirector/renewal-engine/pull/65) contains a [fixture-only rehearsal](https://github.com/thepianistdirector/renewal-engine/blob/bc383d12fe7f38e138cc1992857e47defd5c3ecd/docs/express-rehearsal.md). From the fresh checkout above, review that revision and use a separate worktree. The program accepts no project path.
 
 ```sh
 (
 set -e
 git fetch --no-tags origin refs/pull/65/head
-git worktree add --detach ../renewal-demo 7127ea61b4bd24a65026264e4112d41d6b62b700
+git worktree add --detach ../renewal-demo bc383d12fe7f38e138cc1992857e47defd5c3ecd
 cd ../renewal-demo
 pnpm install --frozen-lockfile
 pnpm run build

@@ -27,7 +27,8 @@ export function listOperations() {
 
 export class InvalidOperation extends Error {}
 
-export function invoke(name: string, input: unknown) {
+// Validate before a local batch consumes a worker slot. No fixture runs here.
+export function prepare(name: string, input: unknown) {
   const op = operations.find(o => o.name === name);
   if (!op || !input || typeof input !== 'object' || Array.isArray(input)) {
     throw new InvalidOperation('Unknown operation or invalid argument object');
@@ -35,12 +36,15 @@ export function invoke(name: string, input: unknown) {
   const keys = Object.keys(input);
   if (op.name === 'estate.map') {
     if (keys.length) throw new InvalidOperation('Map takes no arguments');
-    const result = op.run();
-    return { ...result, limits: [...result.limits] };
+    return () => op.run();
   }
   const value = (input as Record<string, unknown>)[op.parameter];
   if (keys.length !== 1 || keys[0] !== op.parameter || typeof value !== 'string'
     || !op.values.some(v => v === value)) throw new InvalidOperation('Invalid shop option');
-  const result = op.run(value);
+  return () => op.run(value);
+}
+
+export function invoke(name: string, input: unknown) {
+  const result = prepare(name, input)();
   return { ...result, limits: [...result.limits] };
 }

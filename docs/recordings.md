@@ -29,3 +29,5 @@ A recording is a local JSON contract. [loadSuite(path)](../src/harness/suite.ts)
 - [Rule](../src/harness/suite.ts) lists optional normalizers. The [cleaners](../src/harness/normalizers.ts) replace one top-level ISO UTC field with milliseconds, a hex or HTTP-date header, a secret header or loopback ports in text. Use the markers `<iso>`, `<hex>`, `<http-date>`, `<redacted>` or `<port>`. Header rules specify header and the non-secret variant requires pattern. Missing or malformed targets fail.
 
 Keep credentials out of files. Redaction handles literal header values and exact echoes, never arbitrary encodings. An expected 200 still matters after the timestamp changes. Nothing in this case checks the redirect.
+
+Use a path that survives URL parsing unchanged. Encode large IDs as strings. Suite v1 rejects JSON integers outside the JavaScript safe range and cannot represent repeated selected cookies. The port rule recognizes standalone loopback addresses and HTTP(S) authorities at the start of a whitespace-delimited token. A host name inside a URL path stays literal.

@@ -44,3 +44,24 @@ it('validates dates and refuses to expose echoed secret keys', () => {
   expect(() => normalize({ ...response, body: { 'private-value': true } }, [rules[2]!]))
     .toThrow(/^Missing or malformed secret target$/);
 });
+
+it('scrubs longer echoes before their prefixes without changing metadata', () => {
+  const secrets: Rule[] = [{ kind: 'secret', header: 'x-a' }, { kind: 'secret', header: 'x-b' }];
+  const input = { ...response, headers: { 'x-a': 'abc', 'x-b': 'abcdef', echo: 'abcdef' }, body: ['abcdef', 'abc'] };
+  const result = normalize(input, secrets);
+  expect(result.body).toEqual(['<redacted>', '<redacted>']);
+  expect(result.headers.echo).toBe('<redacted>');
+});
+
+it('rejects a secret that collides with the body type', () => {
+  expect(() => normalize({ ...response, headers: { x: 'json' } }, [{ kind: 'secret', header: 'x' }]))
+    .toThrow('secret');
+});
+
+it('preserves host-like path text alongside a genuine dynamic port', () => {
+  const clean = (port: number) => normalize({ ...response, bodyType: 'text',
+    body: 'https://example.org/assets/localhost:' + port + '/logo http://localhost:3000/a 127.0.0.1:88',
+  }, [{ kind: 'port' }]).body;
+  expect(clean(1234)).not.toBe(clean(5678));
+  expect(clean(1234)).toBe('https://example.org/assets/localhost:1234/logo http://localhost:<port>/a 127.0.0.1:<port>');
+});

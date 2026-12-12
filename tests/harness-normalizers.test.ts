@@ -79,3 +79,15 @@ it('recognizes a quoted loopback URL without masking a port in a path', () => {
   expect(normalize({ ...response, bodyType: 'text', body }, [{ kind: 'port' }]).body)
     .toBe('<a href="http://127.0.0.1:<port>/">/localhost:41234</a>');
 });
+
+it('keeps nested URL text literal while cleaning a quoted loopback authority', () => {
+  const clean = (port: number) => normalize({ ...response, bodyType: 'text',
+    body: 'https://example.org/assets/key=http://localhost:' + port + '/logo <a href="http://127.0.0.1:4321/">',
+  }, [{ kind: 'port' }]).body;
+  expect(clean(1234)).not.toBe(clean(5678));
+  expect(clean(1234)).toBe('https://example.org/assets/key=http://localhost:1234/logo <a href="http://127.0.0.1:<port>/">');
+  for (const prefix of ['assets/key=', 'assets/(', 'assets/\'']) {
+    const body = 'https://example.org/' + prefix + 'http://localhost:1234/logo';
+    expect(() => normalize({ ...response, bodyType: 'text', body }, [{ kind: 'port' }])).toThrow('port');
+  }
+});

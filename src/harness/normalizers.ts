@@ -5,7 +5,10 @@ function invalid(kind: string): never {
 }
 
 function cleanPort(text: string): string {
-  const cleaned = text.replace(/((?:^|\s)(?:https?:\/\/)?|["'(<=>]https?:\/\/)(127\.0\.0\.1|localhost):(\d+)(?=$|[\s/?#"'<>)])/g,
+  // Only a token boundary can introduce an address. A quote may open
+  // a URL-valued attribute, but a bare '=' inside a path is literal.
+  const address = /((?:^|\s)(?:(?:(?:[\w:-]+=)?["']|[(<])?https?:\/\/)?)(127\.0\.0\.1|localhost):(\d+)(?=$|[\s/?#"'<>)])/g;
+  const cleaned = text.replace(address,
     (_, prefix, host, port) => {
       if (Number(port) < 1 || Number(port) > 65535) invalid('port');
       return prefix + host + ':<port>';

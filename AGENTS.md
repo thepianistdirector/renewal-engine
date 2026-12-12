@@ -42,7 +42,7 @@ Follow `.agents/skills/renewal-engine-validation/SKILL.md` for all implementatio
 
 ## Review evidence for this policy revision
 
-Use one standalone `Built-by: <executed-model-id>` line. The current OpenAI ID is `gpt-6.3-astra`. An Astra author also needs one `Build-effort: high` or `Build-effort: xhigh` line backed by the actual run. Do not relabel a different or unknown model. Historical PRs supply no evidence that a producer emits this new author line. Verify producer support before relying on it.
+Use one standalone `Built-by: <executed-model-id>` line. No other line may begin with the word `Built-by`, even in prose, with indentation or with different capitalization. The same prefix rule applies to `Build-effort` for Astra authors. The current OpenAI ID is `gpt-6.3-astra`. An Astra author also needs one `Build-effort: high` or `Build-effort: xhigh` line backed by the actual run. Do not relabel a different or unknown model. Historical PRs supply no evidence that a producer emits this new author line. Verify producer support before relying on it.
 
 For an Astra reviewer the v1 verdict uses the JSON field `effort` with value `high` or `xhigh`. The reader also understands the draft field `reviewer_effort`. If both are present, they must agree. Missing or weaker evidence cannot qualify. Two distinct non-author families must independently approve the same head. For an OpenAI author those families are represented by Opus 5.5 and Gemini 4 Neon.
 

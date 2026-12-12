@@ -28,3 +28,19 @@ Run `node dist/shop.js map` to see the dependency observed in this fixture. Then
 Review the two March counterexamples with the shopkeeper. If the closing book is right, run `node dist/shop.js advise reviewed` to include March. Check that the tree now proposes `weekday`. The second run has zero held-out sales. It demonstrates a fit to approved examples and cannot predict handling of future holidays.
 
 The model learns a binary hold decision using three built-in features. It selects only from known policies. The amount is fixed in the fixture. Nothing is applied automatically. No hosted model, account, API key or per-call charge is involved.
+
+## Keep the first upgrade
+
+The compiled driver needs a trusted local `python3` on PATH. Reference run on Node 24.22.3 and Python 3.12.14, with no Python packages. From this branch run the following commands separately after building.
+
+| Command | Expected evidence |
+| --- | --- |
+| `node dist/shop.js rehearse calendar` | Exit 1. Inspect the March 29 and 31 payout and posting differences. Step two stops. |
+| `node dist/shop.js rehearse interrupt` | Exit 2. Stop after converting 17 journal entries, restore the old journal and verify every key and amount. |
+| `node dist/shop.js rehearse weekday` | Exit 0. With the book file absent, check 185 receipts and retain both upgrades in the rehearsal. |
+
+1. The [TypeScript driver](../src/shop/checkpoint.ts) writes tab-delimited sales, a dated closing book and a pinned [Python batch](../fixtures/shop/settle.py) to a fresh temporary directory. The batch reads the old format. Reconcile receipts against the independent TypeScript reference, then convert the sales to JSON Lines. Test the same Python reader on the new input before saving a checkpoint.
+2. Remove the book file from this disposable copy. Convert the journal, test the missing-hold mutation and run the proposed closing policy. The interruption mode writes a 17-entry prefix to simulate a partial conversion. It does not interrupt a system write.
+3. On mismatch or simulated interruption restore the configuration, journal and book. Require `after` to equal `checkpoint` including file hashes, while `after.input` differs from `original.input`. Replay the receipt calculation and verify the saved journal independently. TypeScript converts and checks the journal. The Python batch only computes receipts. Reject any missing, duplicated, reordered or unequal posting.
+
+Each run starts fresh. Its final state is reported before cleanup. Recovery here uses a live controller with an in-memory snapshot. A process crash, concurrent writes, a real database, deployment orchestration and durable backup recovery are outside this exercise. Python isolated mode limits imports and is not a security sandbox. The CLI accepts no script, repository or data path for this operation.

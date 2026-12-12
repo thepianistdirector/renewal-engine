@@ -1,8 +1,8 @@
 #!/usr/bin/env node
+import { rehearse } from './shop/checkpoint.js';
 import { advise, dependencyMap } from './shop/adviser.js';
 import { compare, rules, type Rule } from './shop/settlement.js';
 
-const [operation, value, format, ...extra] = process.argv.slice(2);
 function attempt(run: () => void) {
   try { run(); } catch {
     console.error('Inconclusive: could not complete shop analysis');
@@ -10,7 +10,18 @@ function attempt(run: () => void) {
   }
 }
 
-if (operation === 'map' && value === undefined) {
+const [operation, value, format, ...extra] = process.argv.slice(2);
+if (operation === 'rehearse' && (value === 'calendar' || value === 'weekday' || value === 'interrupt')
+    && format === undefined) {
+  try {
+    const report = rehearse(value);
+    console.log(JSON.stringify(report, null, 2));
+    process.exitCode = report.decision === 'matched' ? 0 : report.decision === 'blocked' ? 1 : 2;
+  } catch (error) {
+    console.error('Inconclusive:', error instanceof Error ? error.message : 'Rehearsal failed');
+    process.exitCode = 2;
+  }
+} else if (operation === 'map' && value === undefined) {
   attempt(() => console.log(JSON.stringify(dependencyMap(), null, 2)));
 } else if (operation === 'advise' && (value === 'winter' || value === 'reviewed') && format === undefined) {
   attempt(() => {
@@ -41,5 +52,6 @@ if (operation === 'map' && value === undefined) {
 } else {
   console.error('Usage: node dist/shop.js compare <fallback|none|calendar|weekday> [--json]');
   console.error('       node dist/shop.js map | advise <winter|reviewed>');
+  console.error('       node dist/shop.js rehearse <calendar|weekday|interrupt>');
   process.exitCode = 2;
 }

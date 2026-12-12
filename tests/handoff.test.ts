@@ -86,3 +86,18 @@ it.skipIf(process.platform === 'win32')('refuses a pipe without waiting for a wr
   const run = spawnSync(process.execPath, ['dist/shop.js', 'check', path], { timeout: 1500 });
   expect(run.status).toBe(2);
 });
+
+it('refuses option-like destinations before creating a policy, packet or correction', ({ onTestFinished }) => {
+  const dir = mkdtempSync(join(tmpdir(), 'options-'));
+  onTestFinished(() => rmSync(dir, { recursive: true }));
+  const proposal = { ...packet(base, selected).proposal, rule: 'weekday' };
+  const { reviewId } = preview(base, proposal);
+  writeFileSync(join(dir, 'base'), base);
+  writeFileSync(join(dir, 'reply'), JSON.stringify(proposal));
+  const cli = (...args: string[]) => spawnSync(process.execPath, [join(process.cwd(), 'dist/shop.js'), ...args],
+    { cwd: dir, encoding: 'utf8', timeout: 5000 }).status;
+  expect([cli('init', '--help'), cli('export', 'base', '--json', ...selected),
+    cli('accept', 'base', 'reply', reviewId, '-o')]).toEqual([2, 2, 2]);
+  expect(readdirSync(dir).sort()).toEqual(['base', 'reply']);
+  expect(cli('init', './-policy')).toBe(0);
+});

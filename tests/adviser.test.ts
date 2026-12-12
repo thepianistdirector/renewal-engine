@@ -33,3 +33,12 @@ it('shows the wrong suggestion, evidence against it and correction without actin
     if (code === 1) expect(JSON.parse(run.stdout)).toEqual(early);
   }
 });
+
+it('does not classify an internal map or advice failure as a blocked migration', () => {
+  for (const args of [['map'], ['advise', 'winter']]) {
+    const script = "console.log = () => { throw Error('output failed'); }; await import('./dist/shop.js');";
+    const run = spawnSync(process.execPath, ['--input-type=module', '-e', script, 'shop', ...args], { encoding: 'utf8' });
+    expect(run.status).toBe(2);
+    expect(run.stderr).toContain('Inconclusive');
+  }
+});

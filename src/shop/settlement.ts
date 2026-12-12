@@ -86,7 +86,8 @@ export function compare(rule: Rule, cases = season()) {
   const cutoff = run(rule, false);
   const control = [...new Set(run('none', false).mismatches.map(d => d.id))];
   const blocked = [connected, cutoff].some(r => r.reads.length || r.mismatches.length);
-  const decision = blocked ? 'blocked' : control.length && isDeepStrictEqual(cases, season())
+  const sensitive = isDeepStrictEqual(control, ['2024-01-31/trade', '2024-02-29/trade', '2024-03-29/trade']);
+  const decision = blocked ? 'blocked' : sensitive && isDeepStrictEqual(cases, season())
     ? 'matched' : 'inconclusive';
   return { fixture: 'shop/1', rule, cases: cases.length, connected, cutoff, control, decision, limits };
 }

@@ -1,10 +1,10 @@
-import { closeSync, fstatSync, mkdirSync, openSync, readFileSync, writeFileSync } from 'node:fs';
+import { constants, closeSync, fstatSync, mkdirSync, openSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { rehearse } from './checkpoint.js';
 import { newPolicy, packet, preview, readPolicy } from './handoff.js';
 
 function read(file: string) {
-  const fd = openSync(file, 'r');
+  const fd = openSync(file, constants.O_RDONLY | constants.O_NONBLOCK);
   try {
     const stat = fstatSync(fd);
     if (!stat.isFile() || stat.size > 65536) throw new Error('Expected a small JSON file');
@@ -50,7 +50,10 @@ export function localFiles([op, file, target, ...args]: string[]): number {
       if (args[0] !== review.reviewId || read(file) !== input || read(target) !== reply) {
         throw new Error('Review changed. Preview again.');
       }
-      create(args[1]!, { ...readPolicy(input), rule: review.diff.after });
+      // A compact input may already be at the reader's byte limit.
+      const next = JSON.stringify({ ...readPolicy(input), rule: review.diff.after });
+      if (Buffer.byteLength(next) > 65536) throw new Error('Reviewed policy exceeds the byte limit');
+      create(args[1]!, next);
     }
     return 0;
   }

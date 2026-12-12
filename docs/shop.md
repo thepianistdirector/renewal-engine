@@ -39,9 +39,9 @@ The compiled driver needs a trusted local `python3` on PATH. Reference run on No
 | `node dist/shop.js rehearse interrupt` | Exit 2. Stop after converting 17 journal entries, restore the old journal and verify every key and amount. |
 | `node dist/shop.js rehearse weekday` | Exit 0. With the book file absent, check 185 receipts and retain both upgrades in the rehearsal. |
 
-1. The [TypeScript driver](../src/shop/checkpoint.ts) writes tab-delimited sales, a dated closing book and a pinned [Python batch](../fixtures/shop/settle.py) to a fresh temporary directory. The batch reads the old format. Reconcile receipts against the independent TypeScript reference, then convert the sales to JSON Lines. Test the same Python reader on the new input before saving a checkpoint.
-2. Remove the book file from this disposable copy. Convert the journal, test the missing-hold mutation and run the proposed closing policy. The interruption mode stops during conversion before those checks.
-3. On mismatch or simulated interruption restore the configuration, journal and book. Require `after` to equal `checkpoint` including file hashes, while `after.input` differs from `original.input`. Replay the batch without appending. Reject any missing, duplicated, reordered or unequal posting.
+1. The [TypeScript driver](../src/shop/checkpoint.ts) writes tab-delimited sales and a dated closing book to a fresh temporary directory. The script digest covers the pinned [Python batch](../fixtures/shop/settle.py) verified on every run and sent to Python on standard input. The batch reads the old format. Reconcile receipts against the independent TypeScript reference, then convert the sales to JSON Lines. Test the same Python reader on the new input before saving a checkpoint.
+2. Remove the book file from this disposable copy. Convert the journal, test the missing-hold mutation and run the proposed closing policy. The interruption mode writes a 17-entry prefix to simulate a partial conversion. It does not interrupt a system write.
+3. On mismatch or simulated interruption restore the configuration, journal and book. Require `after` to equal `checkpoint` including file hashes, while `after.input` differs from `original.input`. Replay the receipt calculation and verify the saved journal independently. TypeScript converts and checks the journal. The Python batch only computes receipts. Reject any missing, duplicated, reordered or unequal posting.
 
 Each run starts fresh. Its final state is reported before cleanup. Recovery here uses a live controller with an in-memory snapshot. A process crash, concurrent writes, a real database, deployment orchestration and durable backup recovery are outside this exercise. Python isolated mode limits imports and is not a security sandbox. The CLI accepts no script, repository or data path for this operation.
 
@@ -79,7 +79,7 @@ See [client operations](shop-clients.md) for the module API, local MCP transport
 
 ## Which component can change first?
 
-Run `node dist/shop.js window`. Treat the Node sales producer and Python batch reader as independently released components in one isolated fixture. The command tries nine combinations. Each feed carries all 185 synthetic transactions. A mixed feed alternates old tab records and new JSON lines. Incompatible readers explicitly refuse a layout. A Python startup failure is inconclusive.
+Run `node dist/shop.js window`. Treat the Node sales producer and Python batch reader as independently released components in one isolated fixture. The command tries nine combinations. Each feed carries all 185 synthetic transactions. The mixed feed runs twice with opposite starting formats. Each transaction appears once as a tab record and once as JSON. The matrix shows the lower match count and blocks either failure. Incompatible readers explicitly refuse a layout. A Python startup failure is inconclusive.
 
 Look for this safe sequence of observed combinations.
 

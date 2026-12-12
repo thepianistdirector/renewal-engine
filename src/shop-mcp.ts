@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { isMainThread, parentPort, Worker, workerData } from 'node:worker_threads';
 import { once } from 'node:events';
 import { InvalidOperation, invoke, listOperations } from './shop/operations.js';
 
@@ -62,17 +63,53 @@ async function send(reply: unknown) {
   if (reply && !process.stdout.write(JSON.stringify(reply) + '\n')) await once(process.stdout, 'drain');
 }
 
-// MCP stdio uses one JSON-RPC message per line. Discard oversized frames until the next newline.
-let line = '';
-let overflow = false;
-for await (const chunk of process.stdin.setEncoding('utf8')) {
-  const parts = chunk.split('\n');
-  for (const [i, part] of parts.entries()) {
-    if (!overflow && line.length + part.length <= maxLine) line += part;
-    else overflow = true;
-    if (i === parts.length - 1) break;
-    await send(overflow ? error(null, -32600, 'Frame too long') : respond(line));
-    line = '';
-    overflow = false;
+// Run bounded batches serially outside the transport thread so ping stays responsive.
+let pending = Promise.resolve();
+let queued = 0;
+async function dispatch(raw: string, overflow: boolean) {
+  if (overflow) return send(error(null, -32600, 'Frame too long'));
+  if (state === 'ready') {
+    let message: unknown;
+    try { message = JSON.parse(raw); } catch { return send(error(null, -32700, 'Parse error')); }
+    if (record(message) && message.method === 'tools/call' && record(message.params)) {
+      const name = message.params.name;
+      if (listOperations().some(t => t.name === name && !t.annotations.readOnlyHint)) {
+        if (queued >= 8) await pending;
+        queued++;
+        pending = pending.then(async () => {
+          try {
+            const worker = new Worker(new URL(import.meta.url), { workerData: raw });
+            const [reply] = await once(worker, 'message');
+            await send(reply);
+          } catch {
+            await send(error(message.id, -32603, 'Local batch failed'));
+          } finally { queued--; }
+        });
+        return;
+      }
+    }
   }
+  await send(respond(raw));
+}
+
+if (!isMainThread) {
+  state = 'ready';
+  parentPort!.postMessage(respond(workerData));
+} else {
+  // MCP stdio uses one JSON-RPC message per line. Discard oversized frames until the next newline.
+  let line = '';
+  let overflow = false;
+  for await (const chunk of process.stdin.setEncoding('utf8')) {
+    const parts = chunk.split('\n');
+    for (const [i, part] of parts.entries()) {
+      if (!overflow && line.length + part.length <= maxLine) line += part;
+      else overflow = true;
+      if (i === parts.length - 1) break;
+      await dispatch(line, overflow);
+      line = '';
+      overflow = false;
+    }
+  }
+  if (line || overflow) await dispatch(line, overflow);
+  await pending;
 }

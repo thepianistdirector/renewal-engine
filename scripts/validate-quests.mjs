@@ -129,5 +129,91 @@ for (const [index, q] of data.quests.entries()) {
 }
 
 if (!process.exitCode) {
+  const plan = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'tanduna/quarter-plan.json'), 'utf8'));
+  if (!Array.isArray(plan?.waves) || !Array.isArray(plan.superseded)) {
+    fail('Quarter plan requires waves and superseded arrays');
+    process.exit(1);
+  }
+  const validId = id => typeof id === 'string' && id.trim().length > 0;
+  for (const [label, waves] of [['catalog', data.waves], ['quarter', plan.waves]]) {
+    const ids = new Set();
+    if (!Array.isArray(waves)) {
+      fail(`Missing waves in ${label}`);
+      process.exit(1);
+    }
+    for (const wave of waves) {
+      if (!validId(wave?.id) || ids.has(wave.id)) {
+        fail(`Missing or duplicate wave ID in ${label}`);
+        process.exit(1);
+      }
+      ids.add(wave.id);
+    }
+  }
+  const replacements = new Map();
+  const active = new Map(data.quests.map(q => [q.id, q]));
+  const taskIds = new Set();
+  const planned = new Set();
+  const visiting = new Set();
+  const visited = new Set();
+
+  function visit(id) {
+    if (visiting.has(id)) return fail(`Dependency cycle at ${id}`);
+    if (visited.has(id)) return;
+    const quest = active.get(id);
+    if (!quest) return fail(`Unknown prerequisite ${id}`);
+    if ('integration_requires' in quest && (!Array.isArray(quest.integration_requires)
+        || !quest.integration_requires.length || !quest.integration_requires.every(validId))) {
+      return fail(`Invalid integration_requires for ${id}`);
+    }
+    visiting.add(id);
+    const dependencies = quest.depends_on.concat(quest.integration_requires ?? []);
+    if (new Set(dependencies).size !== dependencies.length) fail(`Duplicate prerequisite for ${id}`);
+    dependencies.forEach(visit);
+    visiting.delete(id);
+    visited.add(id);
+  }
+
+  for (const wave of plan.waves) {
+    const catalog = data.waves.find(w => w.id === wave.id);
+    if (!catalog || !validId(catalog.outcome) || catalog.outcome !== wave.outcome) {
+      fail(`Inconsistent demo for ${wave.id}`);
+    }
+    for (const { id, taskId } of wave.quests) {
+      const quest = active.get(id);
+      if (!validId(taskId) || !quest || quest.tanduna_task_id !== taskId || quest.milestone !== wave.id) {
+        fail(`Inconsistent quarter mapping for ${id}`);
+      }
+      if (planned.has(id) || taskIds.has(taskId)) fail(`Repeated mapping for ${id}`);
+      planned.add(id);
+      taskIds.add(taskId);
+    }
+  }
+  for (const q of data.quests) {
+    visit(q.id);
+    if (!Array.isArray(q.replaces ?? [])) {
+      fail(`Invalid replaces list for ${q.id}`);
+    } else {
+      for (const old of q.replaces ?? []) {
+        if (!validId(old) || replacements.has(old)) fail(`Invalid or repeated replacement ${old}`);
+        replacements.set(old, q.id);
+      }
+    }
+    if (!planned.has(q.id)) fail(`Missing quarter mapping for ${q.id}`);
+    for (const key of ['first_step', 'exclusions', 'review_check']) {
+      if (typeof q[key] !== 'string' || !q[key].trim()) fail(`Missing ${key} for ${q.id}`);
+    }
+  }
+  for (const { id, taskId, replacedBy } of plan.superseded) {
+    if (!validId(taskId) || planned.has(id) || taskIds.has(taskId) || !replacements.has(id) || replacements.get(id) !== replacedBy) {
+      fail(`Invalid replacement for ${id}`);
+    }
+    replacements.delete(id);
+    planned.add(id);
+    taskIds.add(taskId);
+  }
+  for (const id of replacements.keys()) fail(`Missing replacement for ${id}`);
+}
+
+if (!process.exitCode) {
   console.log(`OK: validated ${data.quests.length} quests in tanduna/quests.json`);
 }

@@ -2,7 +2,7 @@
 
 Thanks for helping build Renewal Engine! Whether you are contributing by hand or working alongside a coding agent, small, well-tested, reviewable PRs matter far more than large unverified diffs.
 
-You can pick up work directly through **GitHub Pull Requests** today, or via **[Tanduna](https://tanduna.com)** once the public project listing goes live at launch.
+You can pick up work directly through **GitHub Pull Requests** today, or via **[Tanduna](https://tanduna.com/projects/renewal-engine/quests)**.
 
 ## 1. Pick a quest or issue
 
@@ -11,7 +11,7 @@ You can pick up work directly through **GitHub Pull Requests** today, or via **[
 - New to the repo? Start with [`good first issue`](https://github.com/thepianistdirector/renewal-engine/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22).
 - Roadmap & strategic scope: [ROADMAP.md](ROADMAP.md) and [AGENTS.md](AGENTS.md).
 
-Comment on the issue (or claim the quest on Tanduna) before starting so contributors do not duplicate work.
+Check the current task ID, revision, prerequisites, allowed models and claim. Earlier issue titles can point at replaced work. Use the current quest’s full acceptance criteria. Comment on the issue (or claim the quest on Tanduna) before starting so contributors do not duplicate work.
 
 ## 2. Work test-first on a focused branch
 
@@ -23,7 +23,7 @@ Comment on the issue (or claim the quest on Tanduna) before starting so contribu
    node scripts/validate-quests.mjs
    git diff --check
    ```
-   *(Once `package.json` is present on `main`, also run `pnpm run typecheck && pnpm test`.)*
+   Also run `pnpm install --frozen-lockfile && pnpm run typecheck && pnpm test`.
 
 ## 3. Domain validation invariants
 
@@ -42,7 +42,7 @@ Include in your PR description:
 - Exact commands run and observed before/after outputs (label any unrun checks honestly — never report unrun checks as passing).
 - Any follow-ups intentionally left out of scope.
 
-If you are an autonomous agent submitting directly on this repository, follow [AGENTS.md](AGENTS.md) (`Built-by:` line in PR body and cross-family `review-bound` verification).
+If you are an autonomous agent submitting directly on this repository, follow [AGENTS.md](AGENTS.md) (`Built-by:` line in PR body and cross-family `review-bound` verification). Record the exact model that did the work. Two different families outside the author’s family must approve the current head. For an OpenAI author these are Opus 5.5 and Gemini 4 Neon. A manual CI run cannot replace an eligible pull request check.
 
 ## 5. License & boundaries
 

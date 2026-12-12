@@ -1,24 +1,24 @@
 # Renewal Engine — Progress
 
-Last updated: 2026-12-08
+Checked 2026-12-11 against main at `74b68fc7`.
 
-## Current stage
+## What a clean checkout proves
 
-Foundation merged (CLI scaffold, recipe manifest contract, pinned Express 4.21.2 -> 5.1.0 reference app). The next three months are planned as six waves of quests ([ROADMAP.md](ROADMAP.md), [tanduna/quests.json](tanduna/quests.json)), each a GitHub `quest` issue and a Tanduna task. v0.1 is planned for wave 5 (Feb 2–15, 2027). On 2026-12-09 the quarter was re-planned after a quality review: 23 substantial quests (RE-Q54–RE-Q76) replace 51 small ones, so no piece of work is counted twice. They are published on Tanduna as one plan (publication `tpub_d0bffb9bd8431d84a61eef973b0f9cf8`, poll `prp_36b8874143fb62dfc5b7b207e3ff2b68`, self-review passed, approved); the 51 replaced quests are closed there as superseded. With RE-Q02 and RE-Q44, 25 quests are open. The grouping and the replaced-quest map are in [tanduna/quarter-plan.json](tanduna/quarter-plan.json). Project images for Tanduna live in [docs/assets/tanduna/](docs/assets/tanduna/images.json).
+PR #14 merged. The CLI lists and inspects the pinned manifest. The tests exercise eight Express 4 requests and reject startup of the unchanged fixture on Express 5. There is no general migration command on this baseline.
 
-## Waves
+[The live project](https://tanduna.com/projects/renewal-engine) showed 25 open quests, none claimed or complete, across eight active waves. RE-Q02, RE-Q44, RE-Q54 and RE-Q60 had no prerequisites. Recheck availability before starting.
 
-| Wave | Dates | Status | Quests |
-| --- | --- | --- | --- |
-| Start now | open | Open | RE-Q02 (Pydantic spec); published on Tanduna |
-| 1. Record what the app does today | Dec 8 – Dec 21, 2026 | Next | RE-Q54, RE-Q55, RE-Q56 |
-| 2. Catch the edge cases that break real apps | Dec 22 – Jan 4 | Planned | RE-Q57, RE-Q58, RE-Q59 |
-| 3. Find every line that must change | Jan 5 – Jan 18 | Planned | RE-Q60, RE-Q61, RE-Q62 |
-| 4. Apply the change safely | Jan 19 – Feb 1 | Planned | RE-Q63, RE-Q64 |
-| 5. Prove behavior survived (v0.1) | Feb 2 – Feb 15 | Planned | RE-Q65–RE-Q69 |
-| 6. Recipes anyone can write | Feb 16 – Mar 1 | Planned | RE-Q70–RE-Q76, RE-Q44 |
+[PR #50](https://github.com/thepianistdirector/renewal-engine/pull/50) introduced the presentation and assets. [PR #60](https://github.com/thepianistdirector/renewal-engine/pull/60) builds on it. Its latest files supersede the older counts in both descriptions. The [quarter map](tanduna/quarter-plan.json) tracks 23 replacements plus two retained specifications. See the [demo schedule](ROADMAP.md) and [image credits](docs/assets/IMAGES.md). Founding task contracts describe earlier planning.
 
 Earlier unreviewed drafts of the harness (`task/T4`, closed PR #15) and the recipe mapper (`task/T5-wip`) are parked; their work is now covered by quests RE-Q54–RE-Q56 (wave 1) and RE-Q60–RE-Q63 (waves 3 and 4).
+
+## Drafts for review
+
+- [#63](https://github.com/thepianistdirector/renewal-engine/pull/63) validates recordings. [#64](https://github.com/thepianistdirector/renewal-engine/pull/64) builds on it to replay them on loopback. Compare with RE-Q54 and RE-Q55.
+- [#65](https://github.com/thepianistdirector/renewal-engine/pull/65) builds on #64. The [rehearsal](README.md#try-the-draft-upgrade) uses fixed source substitutions and eight HTTP probes. It leaves general rules, edge cases and reporting open.
+- [#66](https://github.com/thepianistdirector/renewal-engine/pull/66) independently maps call expressions and checks edit ranges for RE-Q60.
+
+These drafts establish no claim, completion, release or maintainer adoption. Recheck each head and base after the preceding work merges.
 
 ## Baseline & merged PRs
 

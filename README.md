@@ -24,18 +24,21 @@ Expect green tests, including one that **expects startup to fail** on Express 5 
 
 ## Try the draft upgrade
 
-[PR #65](https://github.com/thepianistdirector/renewal-engine/pull/65) contains a [fixture-only rehearsal](https://github.com/thepianistdirector/renewal-engine/blob/634bff01569bf5c939d6af498ef9005161cfa790/docs/express-rehearsal.md). From the fresh checkout above, review that revision and use a separate worktree. The program accepts no project path.
+[PR #65](https://github.com/thepianistdirector/renewal-engine/pull/65) contains a [fixture-only rehearsal](https://github.com/thepianistdirector/renewal-engine/blob/7127ea61b4bd24a65026264e4112d41d6b62b700/docs/express-rehearsal.md). From the fresh checkout above, review that revision and use a separate worktree. The program accepts no project path.
 
 ```sh
-git fetch --no-tags origin refs/pull/65/head &&
-  git worktree add --detach ../renewal-demo 634bff01569bf5c939d6af498ef9005161cfa790 || exit 1
+(
+set -e
+git fetch --no-tags origin refs/pull/65/head
+git worktree add --detach ../renewal-demo 7127ea61b4bd24a65026264e4112d41d6b62b700
 cd ../renewal-demo
 pnpm install --frozen-lockfile
 pnpm run build
 node dist/demo.js
+)
 ```
 
-Read the line changes and look for 8/8 on both versions, 7/8 on the deliberately broken copy and 8/8 after rollback. Run `node dist/demo.js --broken` separately to make the candidate itself fail with exit 1. With `--omit-redirect`, seven passing checks miss the fault and the driver exits 2. These results concern only the pinned app.
+Read the line changes and look for 8/8 on both versions, 7/8 on the deliberately broken copy and 8/8 after rollback. In the demo worktree run `node dist/demo.js --broken` separately to make the candidate itself fail with exit 1. With `--omit-redirect`, seven passing checks miss the fault and the driver exits 2. These results concern only the pinned app.
 
 ## Read one change like a reviewer
 

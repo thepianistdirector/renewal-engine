@@ -135,6 +135,20 @@ if (!process.exitCode) {
     process.exit(1);
   }
   const validId = id => typeof id === 'string' && id.trim().length > 0;
+  for (const [label, waves] of [['catalog', data.waves], ['quarter', plan.waves]]) {
+    const ids = new Set();
+    if (!Array.isArray(waves)) {
+      fail(`Missing waves in ${label}`);
+      process.exit(1);
+    }
+    for (const wave of waves) {
+      if (!validId(wave?.id) || ids.has(wave.id)) {
+        fail(`Missing or duplicate wave ID in ${label}`);
+        process.exit(1);
+      }
+      ids.add(wave.id);
+    }
+  }
   const replacements = new Map();
   const active = new Map(data.quests.map(q => [q.id, q]));
   const taskIds = new Set();
@@ -147,6 +161,10 @@ if (!process.exitCode) {
     if (visited.has(id)) return;
     const quest = active.get(id);
     if (!quest) return fail(`Unknown prerequisite ${id}`);
+    if ('integration_requires' in quest && (!Array.isArray(quest.integration_requires)
+        || !quest.integration_requires.length || !quest.integration_requires.every(validId))) {
+      return fail(`Invalid integration_requires for ${id}`);
+    }
     visiting.add(id);
     const dependencies = quest.depends_on.concat(quest.integration_requires ?? []);
     if (new Set(dependencies).size !== dependencies.length) fail(`Duplicate prerequisite for ${id}`);

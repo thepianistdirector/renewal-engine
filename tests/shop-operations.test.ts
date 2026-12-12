@@ -23,6 +23,7 @@ const call = (name: string, args: object) => ({
 it('uses the same domain results over CLI, local calls and stdio without an account', () => {
   const cases = [
     ['estate.map', {}, ['map']],
+    ['migration.window', {}, ['window']],
     ['migration.plan', { mode: 'winter' }, ['advise', 'winter']],
     ['behavior.compare', { rule: 'calendar' }, ['compare', 'calendar', '--json']],
     ['recovery.rehearse', { mode: 'interrupt' }, ['rehearse', 'interrupt']],
@@ -33,13 +34,15 @@ it('uses the same domain results over CLI, local calls and stdio without an acco
   ]);
   expect(hello.result.protocolVersion).toBe('2025-06-18');
   expect(list.result.tools.map((t: { name: string }) => t.name)).toEqual(cases.map(x => x[0]));
-  for (const [i, [name, args, command]] of cases.entries()) {
+  expect(answers).toHaveLength(cases.length);
+  for (const [name, args, command] of cases) {
+    const answer = answers.find(row => row.id === name);
     const expected = invoke(name, args);
     const cli = spawnSync(process.execPath, ['dist/shop.js', ...command], { encoding: 'utf8' });
     expect(JSON.parse(cli.stdout)).toEqual(expected);
-    expect(answers[i].id).toBe(name);
-    expect(answers[i].result.structuredContent).toEqual(expected);
-    expect(JSON.parse(answers[i].result.content[0].text)).toEqual(expected);
+    expect(answer.id).toBe(name);
+    expect(answer.result.structuredContent).toEqual(expected);
+    expect(JSON.parse(answer.result.content[0].text)).toEqual(expected);
   }
 });
 

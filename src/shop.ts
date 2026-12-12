@@ -29,6 +29,15 @@ if (operation && ['init', 'export', 'preview', 'accept', 'check'].includes(opera
     console.error('Inconclusive:', error instanceof Error ? error.message : 'Rehearsal failed');
     process.exitCode = 2;
   }
+} else if (operation === 'window' && value === undefined) {
+  try {
+    const result = invoke('migration.window', {});
+    console.log(JSON.stringify(result, null, 2));
+    process.exitCode = 'order' in result && result.order.length ? 0 : 1;
+  } catch {
+    console.error('Inconclusive: could not run the compatibility matrix');
+    process.exitCode = 2;
+  }
 } else if (operation === 'map' && value === undefined) {
   attempt(() => console.log(JSON.stringify(invoke('estate.map', {}), null, 2)));
 } else if (operation === 'advise' && (value === 'winter' || value === 'reviewed') && format === undefined) {
@@ -61,7 +70,7 @@ if (operation && ['init', 'export', 'preview', 'accept', 'check'].includes(opera
   });
 } else {
   console.error('Usage: node dist/shop.js compare <fallback|none|calendar|weekday> [--json]');
-  console.error('       node dist/shop.js map | advise <winter|reviewed>');
+  console.error('       node dist/shop.js map | window | advise <winter|reviewed>');
   console.error('       node dist/shop.js rehearse <calendar|weekday|interrupt>');
   console.error('       node dist/shop.js init <policy> | export <policy> <new-folder> <case>...');
   console.error('       node dist/shop.js preview <policy> <reply> | accept <policy> <reply> <review-id> <new-file>');

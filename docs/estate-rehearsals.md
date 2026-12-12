@@ -2,7 +2,7 @@
 
 A trade payout can be wrong even when the monthly total matches. A shopkeeper who knows the close calendar can contribute a better test than a maintainer who only sees the code.
 
-Start with the [draft shop checkout](../README.md#rehearse-the-shop-cutoff). The [walkthrough](https://github.com/thepianistdirector/renewal-engine/blob/71c20175cbb133912cf006e196e406e18e09e7c6/docs/shop.md) is pinned. Use synthetic local data. A payment instruction is observable in this fixture. No money moves.
+Start with the [draft shop checkout](../README.md#rehearse-the-shop-cutoff). The [walkthrough](https://github.com/thepianistdirector/renewal-engine/blob/1b2a736892f17805da95595549cb8f2451181163/docs/shop.md) is pinned. Use synthetic local data. A payment instruction is observable in this fixture. No money moves.
 
 ## A review from first trace to recovery
 
@@ -41,7 +41,7 @@ Expect exit 1 and four field differences for the calendar suggestion. Reordering
 
 ## One product, several ways to operate it
 
-The [draft client guide](https://github.com/thepianistdirector/renewal-engine/blob/71c20175cbb133912cf006e196e406e18e09e7c6/docs/shop-clients.md) maps the CLI, callable module API and local MCP to `estate.map`, `migration.window`, `migration.plan`, `behavior.compare` and `recovery.rehearse`. The offline report uses the same domain results. A future interface and embedded assistant should display the exact proposal and evidence before requesting a separate write decision.
+The [draft client guide](https://github.com/thepianistdirector/renewal-engine/blob/1b2a736892f17805da95595549cb8f2451181163/docs/shop-clients.md) maps the CLI, callable module API and local MCP to `estate.map`, `migration.window`, `migration.plan`, `behavior.compare` and `recovery.rehearse`. The offline report uses the same domain results. A future interface and embedded assistant should display the exact proposal and evidence before requesting a separate write decision.
 
 Keep client sign-in local to Codex, Claude Code, Antigravity, T3 Code or another compatible client. Vendor-specific certification remains untested. The local assistant needs no vendor account. A future hosted app or embedded SDK must have a supported provider route of its own. Show the data selection, provider and price before any remote inference. Require explicit authorization. Never forward a consumer token, infer an API entitlement or silently choose another provider.
 

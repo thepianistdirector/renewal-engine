@@ -30,7 +30,7 @@ Tanduna keeps the last two specifications in their original publications. The [q
 Review these demonstrations alongside the published waves. They do not change an existing claim, dependency, scope or acceptance criterion. The [quarter map](tanduna/quarter-plan.json) pins the draft and command for each. Use the [proposed contributor briefs](docs/estate-rehearsals.md) for the next falsifiable checks.
 
 1. **Map the contract.** Record paid cents, errors and ordered postings. Trace the call to the old book.
-2. **Find the missing case.** Withhold March. Ask the local model for a rule and show which examples it never saw.
+2. **Find the missing case.** Train on January and February. Check the count of 62 held-out sales and inspect the two trade counterexamples on March 29 and 31.
 3. **Order the transition.** Challenge a producer-first rollout with mixed traffic. Require a human decision at the compatibility boundary.
 4. **Constrain the edit.** Exchange two cases with a reviewer. Reject an extra field or stale proposal and keep the local note.
 5. **Break the replacement.** Deny the book and compare individual payouts. The wrong dates must fail even when the total balances.

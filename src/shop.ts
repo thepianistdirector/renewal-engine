@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { localFiles } from './shop/files.js';
 import { rehearse } from './shop/checkpoint.js';
 import { advise, dependencyMap } from './shop/adviser.js';
 import { compare, rules, type Rule } from './shop/settlement.js';
@@ -11,7 +12,14 @@ function attempt(run: () => void) {
 }
 
 const [operation, value, format, ...extra] = process.argv.slice(2);
-if (operation === 'rehearse' && (value === 'calendar' || value === 'weekday' || value === 'interrupt')
+if (operation && ['init', 'export', 'preview', 'accept', 'check'].includes(operation)) {
+  try {
+    process.exitCode = localFiles(process.argv.slice(2));
+  } catch (error) {
+    console.error(error instanceof SyntaxError ? 'Invalid JSON' : error instanceof Error ? error.message : 'File error');
+    process.exitCode = 2;
+  }
+} else if (operation === 'rehearse' && (value === 'calendar' || value === 'weekday' || value === 'interrupt')
     && format === undefined) {
   try {
     const report = rehearse(value);
@@ -53,5 +61,8 @@ if (operation === 'rehearse' && (value === 'calendar' || value === 'weekday' || 
   console.error('Usage: node dist/shop.js compare <fallback|none|calendar|weekday> [--json]');
   console.error('       node dist/shop.js map | advise <winter|reviewed>');
   console.error('       node dist/shop.js rehearse <calendar|weekday|interrupt>');
+  console.error('       node dist/shop.js init <policy> | export <policy> <new-folder> <case>...');
+  console.error('       node dist/shop.js preview <policy> <reply> | accept <policy> <reply> <review-id> <new-file>');
+  console.error('       node dist/shop.js check <policy>');
   process.exitCode = 2;
 }

@@ -44,3 +44,33 @@ The compiled driver needs a trusted local `python3` on PATH. Reference run on No
 3. On mismatch or simulated interruption restore the configuration, journal and book. Require `after` to equal `checkpoint` including file hashes, while `after.input` differs from `original.input`. Replay the batch without appending. Reject any missing, duplicated, reordered or unequal posting.
 
 Each run starts fresh. Its final state is reported before cleanup. Recovery here uses a live controller with an in-memory snapshot. A process crash, concurrent writes, a real database, deployment orchestration and durable backup recovery are outside this exercise. Python isolated mode limits imports and is not a security sandbox. The CLI accepts no script, repository or data path for this operation.
+
+## Pass two counterexamples to another reviewer
+
+In a fresh directory, use the built CLI by absolute path. This example starts at the project root in a POSIX shell.
+
+```sh
+shop="$PWD/dist/shop.js"
+cd "$(mktemp -d)"
+node "$shop" init policy.json
+node "$shop" export policy.json packet 2024-03-29/trade 2024-03-31/trade
+node "$shop" preview policy.json packet/proposal.json
+```
+
+The initial preview exits 1. Examine the four field differences. The packet contains a Markdown guide, selected evidence and an editable JSON proposal. Only share the packet if authorized. The private policy note stays local. A SHA-256 digest of the whole source policy travels with the proposal to detect stale edits. This digest is neither a signature nor protection for sensitive content. Use synthetic data only.
+
+A person or a different agent can edit `rule` in `packet/proposal.json` from `calendar` to `weekday` offline. Return just that file. Preview the proposed edit locally against the full season. Inspect the diff, the 185 cases and the three negative controls. No network or MCP client is required.
+
+```sh
+node "$shop" preview policy.json packet/proposal.json
+```
+
+If you agree, copy the displayed reviewId into the prompt. Acceptance creates a separate policy. The check then runs the Python rehearsal.
+
+```sh
+read -r review
+node "$shop" accept policy.json packet/proposal.json "$review" next.json
+node "$shop" check next.json
+```
+
+Keep using `policy.json` to reject or undo the choice. A changed source, even a hand-edited note, requires a fresh export. A different correction requires a fresh preview. Never treat a review ID as human authentication. The local operator controls writes. Use trusted directories and small regular JSON files (up to 64 KiB). Creation is exclusive. If an export stops halfway, inspect the partial folder and retry with a fresh name.

@@ -130,6 +130,12 @@ for (const [index, q] of data.quests.entries()) {
 
 if (!process.exitCode) {
   const plan = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'tanduna/quarter-plan.json'), 'utf8'));
+  if (!Array.isArray(plan?.waves) || !Array.isArray(plan.superseded)) {
+    fail('Quarter plan requires waves and superseded arrays');
+    process.exit(1);
+  }
+  const validId = id => typeof id === 'string' && id.trim().length > 0;
+  const replacements = new Map();
   const active = new Map(data.quests.map(q => [q.id, q]));
   const taskIds = new Set();
   const planned = new Set();
@@ -155,7 +161,7 @@ if (!process.exitCode) {
     }
     for (const { id, taskId } of wave.quests) {
       const quest = active.get(id);
-      if (!quest || quest.tanduna_task_id !== taskId || quest.milestone !== wave.id) {
+      if (!validId(taskId) || !quest || quest.tanduna_task_id !== taskId || quest.milestone !== wave.id) {
         fail(`Inconsistent quarter mapping for ${id}`);
       }
       if (planned.has(id) || taskIds.has(taskId)) fail(`Repeated mapping for ${id}`);
@@ -165,18 +171,28 @@ if (!process.exitCode) {
   }
   for (const q of data.quests) {
     visit(q.id);
+    if (!Array.isArray(q.replaces ?? [])) {
+      fail(`Invalid replaces list for ${q.id}`);
+    } else {
+      for (const old of q.replaces ?? []) {
+        if (!validId(old) || replacements.has(old)) fail(`Invalid or repeated replacement ${old}`);
+        replacements.set(old, q.id);
+      }
+    }
     if (!planned.has(q.id)) fail(`Missing quarter mapping for ${q.id}`);
     for (const key of ['first_step', 'exclusions', 'review_check']) {
       if (typeof q[key] !== 'string' || !q[key].trim()) fail(`Missing ${key} for ${q.id}`);
     }
   }
   for (const { id, taskId, replacedBy } of plan.superseded) {
-    if (planned.has(id) || taskIds.has(taskId) || !active.get(replacedBy)?.replaces?.includes(id)) {
+    if (!validId(taskId) || planned.has(id) || taskIds.has(taskId) || !replacements.has(id) || replacements.get(id) !== replacedBy) {
       fail(`Invalid replacement for ${id}`);
     }
+    replacements.delete(id);
     planned.add(id);
     taskIds.add(taskId);
   }
+  for (const id of replacements.keys()) fail(`Missing replacement for ${id}`);
 }
 
 if (!process.exitCode) {

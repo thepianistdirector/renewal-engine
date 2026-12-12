@@ -44,7 +44,7 @@
         "published": false,
         "goal": "Map the contract",
         "check": "Record paid cents, errors and ordered postings. Trace the call to the old book.",
-        "draftCommit": "4a8f506cbffbb3670ca5fadfb940c3ab58dbec98",
+        "draftCommit": "92f833f3fea5b71399fea7e395d0236f99a908fe",
         "command": "node dist/shop.js map"
       }
     },
@@ -78,7 +78,7 @@
         "published": false,
         "goal": "Find the missing case",
         "check": "Withhold March. Ask the local model for a rule and show which examples it never saw.",
-        "draftCommit": "4a8f506cbffbb3670ca5fadfb940c3ab58dbec98",
+        "draftCommit": "92f833f3fea5b71399fea7e395d0236f99a908fe",
         "command": "node dist/shop.js advise winter"
       }
     },
@@ -112,7 +112,7 @@
         "published": false,
         "goal": "Order the transition",
         "check": "Challenge a producer-first rollout with mixed traffic. Require a human decision at the compatibility boundary.",
-        "draftCommit": "4a8f506cbffbb3670ca5fadfb940c3ab58dbec98",
+        "draftCommit": "92f833f3fea5b71399fea7e395d0236f99a908fe",
         "command": "node dist/shop.js window"
       }
     },
@@ -140,8 +140,9 @@
         "published": false,
         "goal": "Constrain the edit",
         "check": "Exchange two cases with a reviewer. Reject an extra field or stale proposal and keep the local note.",
-        "draftCommit": "4a8f506cbffbb3670ca5fadfb940c3ab58dbec98",
-        "command": "node dist/shop.js preview policy.json packet/proposal.json"
+        "draftCommit": "92f833f3fea5b71399fea7e395d0236f99a908fe",
+        "command": "node dist/shop.js init policy.json && node dist/shop.js export policy.json packet 2024-03-29/trade 2024-03-31/trade && node dist/shop.js preview policy.json packet/proposal.json",
+        "setup": "Run once from a clean, built shop worktree with no policy.json or packet directory. The calendar preview exits 1 with four field differences."
       }
     },
     {
@@ -186,7 +187,7 @@
         "published": false,
         "goal": "Break the replacement",
         "check": "Deny the book and compare individual payouts. The wrong dates must fail even when the total balances.",
-        "draftCommit": "4a8f506cbffbb3670ca5fadfb940c3ab58dbec98",
+        "draftCommit": "92f833f3fea5b71399fea7e395d0236f99a908fe",
         "command": "node dist/shop.js rehearse calendar"
       }
     },
@@ -250,7 +251,7 @@
         "published": false,
         "goal": "Prove recovery",
         "check": "Interrupt the second step. Match checkpoint hashes and every posting before accepting a correction.",
-        "draftCommit": "4a8f506cbffbb3670ca5fadfb940c3ab58dbec98",
+        "draftCommit": "92f833f3fea5b71399fea7e395d0236f99a908fe",
         "command": "node dist/shop.js rehearse interrupt"
       }
     }

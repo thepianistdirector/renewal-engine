@@ -6,7 +6,7 @@ Checked 2026-12-12 UTC against main at `74b68fc7`.
 
 PR #14 merged. The CLI lists and inspects the pinned manifest. The tests exercise eight Express 4 requests and reject startup of the unchanged fixture on Express 5. There is no general migration command on this baseline.
 
-[The live project](https://tanduna.com/projects/renewal-engine) showed 25 open quests, none claimed or complete, across eight active waves. RE-Q02, RE-Q44, RE-Q54 and RE-Q60 had no prerequisites. Recheck availability before starting.
+[The live project](https://tanduna.com/projects/renewal-engine) showed 25 open quests across eight active wave entries. RE-Q54 and RE-Q60 now have claims for ongoing coordination on drafts #63 and #66. Both drafts predate their claims. RE-Q02, RE-Q44, RE-Q54 and RE-Q60 had no prerequisites. Recheck availability before starting.
 
 [PR #50](https://github.com/thepianistdirector/renewal-engine/pull/50) introduced the presentation and assets. [PR #60](https://github.com/thepianistdirector/renewal-engine/pull/60) builds on it. Its latest files supersede the older counts in both descriptions. The [quarter map](tanduna/quarter-plan.json) tracks 23 replacements plus two retained specifications. See the [demo schedule](ROADMAP.md) and [image credits](docs/assets/IMAGES.md). Founding task contracts describe earlier planning.
 
@@ -20,7 +20,7 @@ Earlier unreviewed drafts of the harness (`task/T4`, closed PR #15) and the reci
 
 The fictional shop is a separate sequence based on main. Review [cutoff](https://github.com/thepianistdirector/renewal-engine/pull/67), [local suggestion](https://github.com/thepianistdirector/renewal-engine/pull/68), [checkpoint recovery](https://github.com/thepianistdirector/renewal-engine/pull/69), [portable handoff](https://github.com/thepianistdirector/renewal-engine/pull/70), [shared operations](https://github.com/thepianistdirector/renewal-engine/pull/71), [compatibility](https://github.com/thepianistdirector/renewal-engine/pull/72) and the [offline report](https://github.com/thepianistdirector/renewal-engine/pull/73) in order. The last draft includes the earlier six. See the [pinned walkthrough](README.md#rehearse-the-shop-cutoff).
 
-These drafts establish no claim, completion, release or maintainer adoption. Recheck each head and base after the preceding work merges.
+Drafts alone establish no completion, release or maintainer adoption. Recheck each head and base after the preceding work merges.
 
 ## Baseline & merged PRs
 

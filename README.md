@@ -2,7 +2,7 @@
 
 **Can you switch the old system off?** A replacement can pass every check because it still calls the service you want to retire. In our fictional shop the monthly total even balances when two trade payouts land on the wrong dates.
 
-Renewal Engine helps maintainers and operations teams rehearse a migration locally, inspect what changed and recover one failed step without losing earlier upgrades. The [2036 goal](ROADMAP.md) is to retire a decades-old estate across repositories, databases, hardware and languages with evidence at each cutoff.
+Renewal Engine helps open-source maintainers and JavaScript or TypeScript teams review a framework upgrade locally. The aim is a small pull request you can review in an afternoon, with evidence of what changed and how to recover one failed step without losing earlier upgrades. The [2036 goal](ROADMAP.md) is to retire a decades-old estate across repositories, databases, hardware and languages with evidence at each cutoff.
 
 - **On main** at `74b68fc7` you can [inspect an Express recipe](#try-the-example) and test eight baseline requests.
 - **In review** you can [try the shop](#rehearse-the-shop-cutoff) or [rehearse an Express upgrade](#try-the-draft-upgrade). Both use disposable fixtures. Neither operates on your production systems.
@@ -26,34 +26,40 @@ Expect green tests, including one that **expects startup to fail** on Express 5 
 
 ## Rehearse the shop cutoff
 
-Use the fresh clone above, with Git and a trusted local `python3`. This [unmerged shop draft](https://github.com/thepianistdirector/renewal-engine/pull/73) is pinned so you can inspect the [code and scenario](https://github.com/thepianistdirector/renewal-engine/blob/4a8f506cbffbb3670ca5fadfb940c3ab58dbec98/docs/shop.md) before running it.
+Use the fresh clone above, with Git and a trusted local `python3`. This [unmerged shop draft](https://github.com/thepianistdirector/renewal-engine/pull/73) is pinned so you can inspect the [code and scenario](https://github.com/thepianistdirector/renewal-engine/blob/92f833f3fea5b71399fea7e395d0236f99a908fe/docs/shop.md) before running it. Both draft examples fetch the GitHub PR ref and select the reviewed commit. If that commit is unavailable, stop and check the PR for a revised guide. After integration use the corresponding guide on main.
 
 ```sh
-git worktree add --detach ../renewal-shop 4a8f506cbffbb3670ca5fadfb940c3ab58dbec98
+(
+set -e
+git fetch --no-tags origin refs/pull/73/head
+git worktree add --detach ../renewal-shop 92f833f3fea5b71399fea7e395d0236f99a908fe
 cd ../renewal-shop
 pnpm install --frozen-lockfile
 pnpm run build
 node dist/shop.js map
 node dist/shop.js rehearse weekday
 node dist/shop.js report review.html
-cd ../renewal-engine
+)
 ```
 
-Open `../renewal-shop/review.html`. Compare the wrong rule, interrupted journal conversion and correction. In the shop worktree try `node dist/shop.js advise winter` separately. Expect exit 1. The local model fits January and February but misplaces the March reserve. `node dist/shop.js rehearse calendar` stops step two and keeps the first upgrade. `node dist/shop.js rehearse interrupt` exits 2 after restoring the checkpoint.
+Open `../renewal-shop/review.html`. Compare the wrong rule, interrupted journal conversion and correction. In the shop worktree try `node dist/shop.js advise winter` separately. Expect exit 1. The local model fits January and February but misplaces the March reserve. `node dist/shop.js rehearse calendar` stops step two and keeps the first upgrade. Its rule is wrong even with the book connected. `node dist/shop.js rehearse interrupt` exits 2 after restoring the checkpoint.
 
-[Review two cases offline](https://github.com/thepianistdirector/renewal-engine/blob/4a8f506cbffbb3670ca5fadfb940c3ab58dbec98/docs/shop.md#pass-two-counterexamples-to-another-reviewer) or [use the same operations from a client](https://github.com/thepianistdirector/renewal-engine/blob/4a8f506cbffbb3670ca5fadfb940c3ab58dbec98/docs/shop-clients.md). No model account is required. The shop uses a standard-library Python batch. The Pydantic migration remains a separate goal.
+[Review two cases offline](https://github.com/thepianistdirector/renewal-engine/blob/92f833f3fea5b71399fea7e395d0236f99a908fe/docs/shop.md#pass-two-counterexamples-to-another-reviewer) or [use the same operations from a client](https://github.com/thepianistdirector/renewal-engine/blob/92f833f3fea5b71399fea7e395d0236f99a908fe/docs/shop-clients.md). No model account is required. The shop uses a standard-library Python batch. The Pydantic migration remains a separate goal.
 
 ## Try the draft upgrade
 
-[PR #65](https://github.com/thepianistdirector/renewal-engine/pull/65) contains a [fixture-only rehearsal](https://github.com/thepianistdirector/renewal-engine/blob/0b500c0103f7611e43281e93a4119753663f47f3/docs/express-rehearsal.md). From the fresh checkout above, review that revision and use a separate worktree. The program accepts no project path.
+[PR #65](https://github.com/thepianistdirector/renewal-engine/pull/65) contains a [fixture-only rehearsal](https://github.com/thepianistdirector/renewal-engine/blob/634bff01569bf5c939d6af498ef9005161cfa790/docs/express-rehearsal.md). From the fresh checkout above, review that revision and use a separate worktree. The program accepts no project path.
 
 ```sh
-git worktree add --detach ../renewal-demo 0b500c0103f7611e43281e93a4119753663f47f3
+(
+set -e
+git fetch --no-tags origin refs/pull/65/head
+git worktree add --detach ../renewal-demo 634bff01569bf5c939d6af498ef9005161cfa790
 cd ../renewal-demo
 pnpm install --frozen-lockfile
 pnpm run build
 node dist/demo.js
-cd ../renewal-engine
+)
 ```
 
 Read the line changes and look for 8/8 on both versions, 7/8 on the deliberately broken copy and 8/8 after rollback. In the demo worktree run `node dist/demo.js --broken` separately to make the candidate itself fail with exit 1. With `--omit-redirect`, seven passing checks miss the fault and the driver exits 2. These results concern only the pinned app.

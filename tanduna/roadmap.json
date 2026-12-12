@@ -1,5 +1,5 @@
 {
-  "vision": "Help maintainers retire a decades-old software estate one verified step at a time. Disconnect an old dependency in rehearsal, reconcile behavior and recover a failed stage without losing prior upgrades.",
+  "vision": "Help open-source maintainers and JavaScript or TypeScript teams turn framework upgrades into local, evidence-backed pull requests they can review in an afternoon. Extend the same checks to Python, then to retiring decades-old systems. Rehearse disconnecting an old dependency and recover a failed stage without losing prior upgrades.",
   "horizons": [
     {
       "label": "12 months",
@@ -41,8 +41,8 @@
     {
       "label": "Q1 · Dec 2026–Feb 2027",
       "status": "now",
-      "theme": "Find the hidden dependency",
-      "summary": "Replay eight core requests and edge cases, inspect the patch and rehearse rollback.",
+      "theme": "Review an Express upgrade and expose hidden dependencies",
+      "summary": "Replay eight core requests and edge cases, inspect the Express patch and rehearse rollback. In the separate fictional shop, trace calls that prevent retiring the closing book.",
       "goals": [
         "Target v0.1 in February. Reject 301 → 302 and flag a missing redirect test.",
         "Start recipe authoring and five-fault checks by March 1.",
@@ -63,8 +63,8 @@
     {
       "label": "Q3 · Jun–Aug 2027",
       "status": "later",
-      "theme": "Replace a seasonal batch",
-      "summary": "Compare 15 recipes by the faults they catch and the ones they miss.",
+      "theme": "Judge fault coverage and rehearse a seasonal batch",
+      "summary": "Compare 15 recipes by the faults they catch and miss. Test a seasonal replacement with per-transaction checks even when totals agree.",
       "goals": [
         "Exercise at least ten mutations per recipe. Show escaped cases.",
         "Target 25 consenting projects and report merged, declined and pending proposals separately.",

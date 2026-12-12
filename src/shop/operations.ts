@@ -24,7 +24,7 @@ export function listOperations() {
       properties: parameter ? { [parameter]: { type: 'string', enum: [...values] } } : {},
       required: parameter ? [parameter] : [],
     },
-    annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
+    annotations: { readOnlyHint: name !== 'recovery.rehearse' && name !== 'migration.window', destructiveHint: false, openWorldHint: false },
   }));
 }
 
@@ -38,10 +38,12 @@ export function invoke(name: string, input: unknown) {
   const keys = Object.keys(input);
   if (!op.parameter) {
     if (keys.length) throw new InvalidOperation('Operation takes no arguments');
-    return op.run();
+    const result = op.run();
+    return { ...result, limits: [...result.limits] };
   }
   const value = (input as Record<string, unknown>)[op.parameter];
   if (keys.length !== 1 || keys[0] !== op.parameter || typeof value !== 'string'
     || !op.values.some(v => v === value)) throw new InvalidOperation('Invalid shop option');
-  return op.run(value);
+  const result = op.run(value);
+  return { ...result, limits: [...result.limits] };
 }

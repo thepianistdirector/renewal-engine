@@ -5,8 +5,15 @@ import { localFiles } from './shop/files.js';
 import { invoke } from './shop/operations.js';
 import { rules, type Rule } from './shop/settlement.js';
 
+function attempt(run: () => void) {
+  try { run(); } catch {
+    console.error('Inconclusive: could not complete shop analysis');
+    process.exitCode = 2;
+  }
+}
+
 const [operation, value, format, ...extra] = process.argv.slice(2);
-if (operation === 'report' && value && format === undefined) {
+if (operation === 'report' && value && !value.startsWith('-') && format === undefined) {
   try {
     const html = reviewHtml();
     writeFileSync(value, html, { flag: 'wx', mode: 0o600 });
@@ -43,12 +50,14 @@ if (operation === 'report' && value && format === undefined) {
     process.exitCode = 2;
   }
 } else if (operation === 'map' && value === undefined) {
-  console.log(JSON.stringify(invoke('estate.map', {}), null, 2));
+  attempt(() => console.log(JSON.stringify(invoke('estate.map', {}), null, 2)));
 } else if (operation === 'advise' && (value === 'winter' || value === 'reviewed') && format === undefined) {
-  const plan = invoke('migration.plan', { mode: value });
-  if (!('proposal' in plan)) throw new Error('Unexpected plan');
-  console.log(JSON.stringify(plan, null, 2));
-  process.exitCode = plan.decision === 'matched' ? 0 : plan.decision === 'blocked' ? 1 : 2;
+  attempt(() => {
+    const plan = invoke('migration.plan', { mode: value });
+    if (!('proposal' in plan)) throw new Error('Unexpected plan');
+    console.log(JSON.stringify(plan, null, 2));
+    process.exitCode = plan.decision === 'matched' ? 0 : plan.decision === 'blocked' ? 1 : 2;
+  });
 } else if (operation === 'compare' && rules.includes(value as Rule) && !extra.length
     && (format === undefined || format === '--json')) {
   const result = invoke('behavior.compare', { rule: value });

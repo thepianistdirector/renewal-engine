@@ -58,3 +58,31 @@ it('reviews, rejects, corrects and saves only to a new file with a fresh review 
   command(2, 'accept', 'policy.json', file, good.reviewId, 'again.json');
   expect(readdirSync(dir).sort()).toEqual(['next.json', 'packet', 'policy.json']);
 });
+
+it('can reopen an accepted policy at the UTF-8 byte limit', ({ onTestFinished }) => {
+  const dir = mkdtempSync(join(tmpdir(), 'bounded-'));
+  onTestFinished(() => rmSync(dir, { recursive: true }));
+  const space = 65536 - Buffer.byteLength(JSON.stringify(newPolicy()));
+  const note = 'é'.repeat(Math.floor(space / 2)) + 'x'.repeat(space % 2);
+  const policy = JSON.stringify({ ...newPolicy(), note });
+  expect(Buffer.byteLength(policy)).toBe(65536);
+  const proposal = { ...packet(policy, selected).proposal, rule: 'weekday' };
+  const review = preview(policy, proposal);
+  writeFileSync(join(dir, 'base'), policy);
+  writeFileSync(join(dir, 'reply'), JSON.stringify(proposal));
+  const cli = (...args: string[]) => spawnSync(process.execPath, [join(process.cwd(), 'dist/shop.js'), ...args],
+    { cwd: dir, encoding: 'utf8', timeout: 5000 });
+  expect(cli('accept', 'base', 'reply', review.reviewId, 'next').status).toBe(0);
+  const result = cli('check', 'next');
+  expect(result.status, result.stderr).toBe(0);
+  expect(JSON.parse(readFileSync(join(dir, 'next'), 'utf8')).note).toBe(note);
+});
+
+it.skipIf(process.platform === 'win32')('refuses a pipe without waiting for a writer', ({ onTestFinished }) => {
+  const dir = mkdtempSync(join(tmpdir(), 'pipe-'));
+  onTestFinished(() => rmSync(dir, { recursive: true }));
+  const path = join(dir, 'policy');
+  expect(spawnSync('mkfifo', [path]).status).toBe(0);
+  const run = spawnSync(process.execPath, ['dist/shop.js', 'check', path], { timeout: 1500 });
+  expect(run.status).toBe(2);
+});

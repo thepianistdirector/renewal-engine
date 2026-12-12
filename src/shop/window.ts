@@ -41,17 +41,22 @@ export function compatibilityWindow() {
   const matrix: Cell[] = [];
   try {
     for (const feed of feeds) {
-      const text = sales.map((s, i) => (feed === 'tab' || (feed === 'mixed' && i % 2 === 0))
-        ? [s.id, s.date, s.channel, s.cents].join('\t') : JSON.stringify(s)).join('\n');
-      writeFileSync(join(dir, 'sales'), text);
       for (const reader of readers) {
         const input = { old: 'tab/1', dual: 'dual', new: 'jsonl/2' }[reader];
         writeFileSync(join(dir, 'config'), JSON.stringify({ input, policy: 'weekday' }));
-        const batch = runBatch(dir);
-        const matched = batch?.receipts.filter((r, i) => isDeepStrictEqual(r, expected[i])).length ?? 0;
-        const failure = !batch ? 'unsupported layout'
-          : isDeepStrictEqual(batch.receipts, expected) ? null : 'receipt mismatch';
-        matrix.push({ feed, reader, matched, failure });
+        const cell: Cell = { feed, reader, matched: sales.length, failure: null };
+        // Replay opposite parities so every transaction crosses the mixed boundary both ways.
+        for (const parity of feed === 'mixed' ? [0, 1] : [0]) {
+          const text = sales.map((s, i) => (feed === 'tab' || (feed === 'mixed' && i % 2 === parity))
+            ? [s.id, s.date, s.channel, s.cents].join('\t') : JSON.stringify(s)).join('\n');
+          writeFileSync(join(dir, 'sales'), text);
+          const batch = runBatch(dir);
+          const count = batch?.receipts.filter((r, i) => isDeepStrictEqual(r, expected[i])).length ?? 0;
+          cell.matched = Math.min(cell.matched, count);
+          if (!batch) cell.failure = 'unsupported layout';
+          else if (!isDeepStrictEqual(batch.receipts, expected)) cell.failure = 'receipt mismatch';
+        }
+        matrix.push(cell);
       }
     }
   } finally {

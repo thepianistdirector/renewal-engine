@@ -39,7 +39,7 @@ function decode(text: string, layout: 1 | 2): Entry[] {
 
 export function rehearse(mode: Mode) {
   if (!['calendar', 'weekday', 'interrupt'].includes(mode)) throw new Error('Unsupported rehearsal');
-  const script = batchSource();
+  const script = hash(batchSource());
   const dir = mkdtempSync(join(tmpdir(), 'renewal-shop-'));
   const read = (file: string) => readFileSync(join(dir, file), 'utf8');
   const save = (file: string, data: string) => writeFileSync(join(dir, file), data);
@@ -67,12 +67,11 @@ export function rehearse(mode: Mode) {
   function hashes(hasBook: boolean) {
     return {
       input: hash(read('sales')), config: hash(read('config')), journal: hash(read('journal')),
-      book: hasBook ? hash(read('book')) : null, script: hash(read('settle.py')),
+      book: hasBook ? hash(read('book')) : null, script,
     };
   }
 
   try {
-    save('settle.py', script);
     save('book', '2024-01-31\n2024-02-29\n2024-03-29\n');
     save('sales', sales.map(s => [s.id, s.date, s.channel, s.cents].join('\t')).join('\n'));
     configure('tab/1', 'book');
@@ -100,6 +99,17 @@ export function rehearse(mode: Mode) {
     const partialRows = mode === 'interrupt' ? 17 : 0;
     let diffs: ReturnType<typeof differences> = [];
     let probes: string[] = [];
+    function verify(independent: boolean) {
+      const replay = run();
+      if (differences(replay).length) throw new Error('Final replay mismatch');
+      const check = inspectJournal(entries, decode(read('journal'), independent ? 2 : 1));
+      const after = hashes(!independent);
+      if (after.input !== checkpoint.input) throw new Error('Lost first upgrade');
+      if (!independent && !isDeepStrictEqual(after, checkpoint)) throw new Error('Recovery replay changed files');
+      return { replay, check, after };
+    }
+
+    let verified: ReturnType<typeof verify> | undefined;
     let committed = false;
     try {
       unlinkSync(join(dir, 'book'));
@@ -118,18 +128,19 @@ export function rehearse(mode: Mode) {
         diffs = differences(candidate);
         if (!diffs.length) {
           inspectJournal(postings(candidate.receipts), decode(read('journal'), 2));
+          verified = verify(true);
           committed = true;
         }
       }
     } finally {
-      if (!committed) restore();
+      if (!committed) {
+        restore();
+        // A one-off batch failure still requires recovery evidence before it propagates.
+        verified = verify(false);
+      }
     }
-
-    const replay = run();
-    if (differences(replay).length) throw new Error('Final replay mismatch');
-    const check = inspectJournal(entries, decode(read('journal'), committed ? 2 : 1));
-    const after = hashes(!committed);
-    if (after.input !== checkpoint.input) throw new Error('Lost first upgrade');
+    if (!verified) throw new Error('Missing final verification');
+    const { replay, check, after } = verified;
     return {
       fixture: 'shop/1', mode, runtime: { python: replay.python, node: process.version },
       decision: committed ? 'matched' : partialRows ? 'interrupted' : 'blocked',

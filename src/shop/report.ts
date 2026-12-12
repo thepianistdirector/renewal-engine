@@ -46,6 +46,10 @@ footer{color:#495f58;font-size:14px}
 @media print{.choice,input{display:none}article{display:block;break-inside:avoid}main{padding:0}body{background:white}}
 `;
 
+function escapeText(value: string) {
+  return value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+}
+
 function proof(report: ReturnType<typeof rehearse>) {
   const { after, checkpoint, active, postings } = report;
   const recovered = isDeepStrictEqual(after, checkpoint);
@@ -53,11 +57,12 @@ function proof(report: ReturnType<typeof rehearse>) {
     throw new Error('Cannot verify the checkpoint');
   }
   return `<p><b>${report.replayed} receipts replayed</b> · ${postings.missing} missing postings · ${postings.duplicate} duplicates</p>
-    <p>Active input <code>${active.input}</code> · Settlement <code>${active.settlement}</code></p>
-    <details><summary>Inspect file hashes</summary>
+    <p>Active input <code>${escapeText(active.input)}</code> · Settlement <code>${escapeText(active.settlement)}</code></p>
+    <details><summary>Inspect checkpoint and batch hashes</summary>
+    <p>The script hash identifies the verified input sent to Python.</p>
     <p>${recovered ? 'All files match the first checkpoint.' : 'The upgraded sales input remains. The journal changed and the book is absent.'}</p>
     ${(['input', 'journal', 'config', 'book', 'script'] as const).map(key =>
-      `<p><b>${key}</b> · checkpoint<br><code>${checkpoint[key]}</code><br>after<br><code>${after[key] ?? 'absent'}</code></p>`).join('')}
+      `<p><b>${key}</b> · checkpoint<br><code>${escapeText(checkpoint[key] ?? 'absent')}</code><br>after<br><code>${escapeText(after[key] ?? 'absent')}</code></p>`).join('')}
     </details>`;
 }
 
@@ -65,6 +70,8 @@ function proof(report: ReturnType<typeof rehearse>) {
 export function reviewHtml() {
   const plan = advise('winter');
   const shadow = compare('fallback');
+  const failures = new Set(shadow.cutoff.mismatches.map(d => d.id));
+  const calendar = compare('calendar');
   const wrong = rehearse('calendar');
   const paused = rehearse('interrupt');
   const fixed = rehearse('weekday');
@@ -72,6 +79,9 @@ export function reviewHtml() {
   const amounts = wrong.differences.filter(d => d.field === 'paid');
   if (wrong.decision !== 'blocked' || paused.decision !== 'interrupted' || fixed.decision !== 'matched'
       || plan.proposal !== 'calendar' || shadow.connected.mismatches.length
+      || !shadow.connected.reads.length || !failures.size
+      || !isDeepStrictEqual(calendar.connected.mismatches, calendar.cutoff.mismatches)
+      || !isDeepStrictEqual(calendar.cutoff.mismatches, wrong.differences)
       || !amounts.length || !window.order.length) throw new Error('Unexpected fixture outcome');
   const net = amounts.reduce((sum, d) => sum + Number(d.actual) - Number(d.expected), 0);
   const money = (value: unknown) => (Number(value) / 100).toFixed(2);
@@ -82,8 +92,8 @@ export function reviewHtml() {
 <title>Closing the old book | Renewal Engine</title><style>${styles}</style></head>
 <body><main><header><strong>Renewal Engine</strong><small>Shop / Q1 2024 / synthetic</small></header>
 <h1>${net === 0 ? 'The totals match. The dates don’t.' : 'The payments changed.'}</h1>
-<p class="intro">The replacement passed every connected check by consulting the old book.
-When we removed the file, the suggested calendar rule moved a reserve to the wrong day.</p>
+<p class="intro">Fallback matches with the book connected. Deny access and ${failures.size} transactions fail.
+Calendar end misplaces ${amounts.length} payouts with or without the book. The table below shows that separate rule error.</p>
 <div class="metrics">
 <div><small>Old book calls</small><b>${shadow.connected.reads.length}</b></div>
 <div><small>Wrong payouts</small><b>${amounts.length}</b></div>
@@ -94,7 +104,7 @@ When we removed the file, the suggested calendar rule moved a reserve to the wro
 <article class="wrong"><span class="tag">Step 2 blocked</span><h2>Calendar end moved the reserve</h2>
 <p>Trade payouts in currency units. Check each day before reconciling the monthly total.</p>
 <table><thead><tr><th>Transaction</th><th>Expected</th><th>Proposed</th><th>Change</th></tr></thead>
-<tbody>${amounts.map(d => `<tr><td>${d.id}</td><td>${money(d.expected)}</td><td>${money(d.actual)}</td>
+<tbody>${amounts.map(d => `<tr><td>${escapeText(d.id)}</td><td>${money(d.expected)}</td><td>${money(d.actual)}</td>
 <td>${money(Number(d.actual) - Number(d.expected))}</td></tr>`).join('')}</tbody></table>
 <p>The old journal and closing book were restored. The new sales format survived.</p>${proof(wrong)}</article>
 <article class="pause"><span class="tag">Step 2 interrupted</span><h2>Recovered after ${paused.partialRows} rows</h2>
@@ -102,12 +112,12 @@ When we removed the file, the suggested calendar rule moved a reserve to the wro
 <article class="fixed"><span class="tag">Matched declared cases</span><h2>Close on the last weekday</h2>
 <p>The trade reserve now falls on Friday, March 29. With the old file removed, the deliberate missing-hold control caught ${fixed.probes.length} cases. Review holidays separately.</p>${proof(fixed)}</article>
 <details open><summary>Which release can go first?</summary>
-<p>Matching receipts out of ${shadow.cases}. The dual reader is needed before the feed can change.</p>
+<p>Matching receipts out of ${shadow.cases}. Mixed traffic shows the lower count across both encoding orders. The dual reader is needed before the feed can change.</p>
 <table class="matrix"><thead><tr><th>Feed</th><th>Old</th><th>Dual</th><th>New</th></tr></thead>
 <tbody>${['tab', 'mixed', 'json'].map(feed => `<tr><th>${feed}</th>${window.matrix.filter(c => c.feed === feed)
     .map(c => c.failure ? '<td>Blocked</td>' : `<td class="pass">${c.matched}</td>`).join('')}</tr>`).join('')}</tbody></table>
-<p>${window.guard}</p></details>
-<footer><b>Unmeasured</b> · ${[...limits, 'live queues', 'hard crashes'].join(', ')}.
-<br>Fixture shop/1 · Node ${fixed.runtime.node} · Python ${fixed.runtime.python} · Local rehearsal only</footer>
+<p>${escapeText(window.guard)}</p></details>
+<footer><b>Unmeasured</b> · ${escapeText([...limits, 'live queues', 'hard crashes'].join(', '))}.
+<br>Fixture shop/1 · Node ${escapeText(fixed.runtime.node)} · Python ${escapeText(fixed.runtime.python)} · Local rehearsal only</footer>
 </main></body></html>\n`;
 }

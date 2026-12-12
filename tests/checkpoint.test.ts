@@ -1,3 +1,6 @@
+import { appendFileSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { vi } from 'vitest';
 import { spawnSync } from 'node:child_process';
 import { expect, it } from 'vitest';
 import { rehearse } from '../src/shop/checkpoint.js';
@@ -43,4 +46,34 @@ it.each([['calendar', 1], ['weekday', 0], ['interrupt', 2]] as const)('prints ev
   expect(report.runtime.python).toMatch(/^3\./);
   expect(report.replayed).toBe(185);
   expect(report.after.input).toBe(report.checkpoint.input);
+});
+
+const fault = vi.hoisted(() => ({ step: 0, failAt: 0, policies: [] as string[], append: false }));
+vi.mock('node:child_process', async importOriginal => {
+  const real = await importOriginal<typeof import('node:child_process')>();
+  return { ...real, spawnSync(command: string, args: string[], options: { cwd: string }) {
+    if (command === 'python3' && fault.failAt) {
+      const dir = options.cwd;
+      fault.policies.push(JSON.parse(readFileSync(join(dir, 'config'), 'utf8')).policy);
+      if (++fault.step === fault.failAt) throw new Error('One failed batch');
+      if (fault.append && fault.step > fault.failAt) appendFileSync(join(dir, 'journal'), '\nextra\t1');
+    }
+    return real.spawnSync(command, args, options);
+  } };
+});
+
+it.each([4, 5])('restores and replays the saved policy after a failure at invocation %i', failAt => {
+  Object.assign(fault, { step: 0, failAt, policies: [] });
+  try {
+    expect(() => rehearse('weekday')).toThrow('One failed batch');
+    expect(fault.policies).toHaveLength(failAt + 1);
+    expect(fault.policies.at(-1)).toBe('book');
+  } finally { fault.failAt = 0; }
+});
+
+it('detects a simulated append during recovery verification', () => {
+  Object.assign(fault, { step: 0, failAt: 4, policies: [], append: true });
+  try {
+    expect(() => rehearse('weekday')).toThrow('Journal did not reconcile');
+  } finally { fault.failAt = 0; fault.append = false; }
 });

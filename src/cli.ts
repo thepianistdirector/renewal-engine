@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { capture } from './commands/capture.js';
 import fs from 'node:fs';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
@@ -16,16 +17,29 @@ const HELP_TEXT = `Renewal Engine CLI (v0.1-alpha)
 Usage:
   renewal list-recipes [--json]     List available migration recipes
   renewal inspect <id> [--json]     Inspect a recipe manifest and validate its contract
+  renewal capture --suite <file> --url http://127.0.0.1:<port> [--out <new-file>]
+    Replay trusted requests on a disposable local app. Requests can change state.
+    Reports may contain response data. Only use synthetic fixtures.
   renewal --help                    Show this help message
 `;
 
-export function runCli(argv: ReadonlyArray<string>): CliResult {
+export function runCli(argv: readonly ['list-recipes' | 'inspect' | '-h' | '--help', ...string[]]): CliResult;
+export function runCli(argv: readonly string[]): CliResult | Promise<CliResult>;
+export function runCli(argv: readonly string[]): CliResult | Promise<CliResult> {
+  if (argv.includes('--help') || argv.includes('-h')) {
+    return { exitCode: 0, stdout: HELP_TEXT, stderr: '' };
+  }
+  if (argv[0] === 'capture') return capture(argv.slice(1));
   const args = [...argv];
   const jsonFlag = args.includes('--json');
   const positional = args.filter((a) => !a.startsWith('-'));
   const cmd = positional[0];
 
-  if (!cmd || args.includes('--help') || args.includes('-h')) {
+  const unknown = args.find(a => a.startsWith('-') && !['--json', '--help', '-h'].includes(a));
+  if (unknown || args.filter(a => a === '--json').length > 1 || positional.length > (cmd === 'inspect' ? 2 : 1)) {
+    return { exitCode: 2, stdout: '', stderr: 'Unexpected argument: ' + (unknown ?? args.at(-1)) + '\n' };
+  }
+  if (!cmd) {
     return { exitCode: 0, stdout: HELP_TEXT, stderr: '' };
   }
 
@@ -90,14 +104,15 @@ export function isDirectExecution(
 ): boolean {
   if (!argv1) return false;
   try {
-    return fs.realpathSync(argv1) === fs.realpathSync(fileURLToPath(moduleUrl));
+    return fs.realpathSync(fs.existsSync(argv1) ? argv1 : argv1 + '.js') === fs.realpathSync(fileURLToPath(moduleUrl));
   } catch {
     return false;
   }
 }
 
 if (isDirectExecution(process.argv[1], import.meta.url)) {
-  const result = runCli(process.argv.slice(2));
+  const args = process.argv.slice(2);
+  const result = await runCli(args);
   if (result.stdout) process.stdout.write(result.stdout);
   if (result.stderr) process.stderr.write(result.stderr);
   process.exitCode = result.exitCode;

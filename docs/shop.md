@@ -90,3 +90,9 @@ Look for this safe sequence of observed combinations.
 5. Test the new reader alone. For rollback, restore the dual reader before reintroducing tab data.
 
 The planner must refuse a route if the mixed stage loses even one receipt. It models the boundary between repositories without opening a second repository. It cannot observe a live queue or establish how long production traffic would take to drain.
+
+## Review the result without a development environment
+
+Run `node dist/shop.js report review.html` after building. Use a new path. The driver reruns all three recovery scenarios and the compatibility window. Open the resulting standalone HTML with a local browser. Switch among the wrong rule, interruption and correction. Expand the hashes to check that the input conversion survived. Print to see all three scenarios together.
+
+This full synthetic review includes fixture findings and runtime versions. For a limited handoff, use the explicitly selected cases in the packet instead. No customer data or untrusted HTML input is supported.

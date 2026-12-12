@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { advise, dependencyMap } from './shop/adviser.js';
 import { compare, rules, type Rule } from './shop/settlement.js';
 
 const [operation, value, format, ...extra] = process.argv.slice(2);
@@ -9,7 +10,15 @@ function attempt(run: () => void) {
   }
 }
 
-if (operation === 'compare' && rules.includes(value as Rule) && !extra.length
+if (operation === 'map' && value === undefined) {
+  attempt(() => console.log(JSON.stringify(dependencyMap(), null, 2)));
+} else if (operation === 'advise' && (value === 'winter' || value === 'reviewed') && format === undefined) {
+  attempt(() => {
+    const plan = advise(value);
+    console.log(JSON.stringify(plan, null, 2));
+    process.exitCode = plan.decision === 'matched' ? 0 : plan.decision === 'blocked' ? 1 : 2;
+  });
+} else if (operation === 'compare' && rules.includes(value as Rule) && !extra.length
     && (format === undefined || format === '--json')) {
   attempt(() => {
     const result = compare(value as Rule);
@@ -31,5 +40,6 @@ if (operation === 'compare' && rules.includes(value as Rule) && !extra.length
   });
 } else {
   console.error('Usage: node dist/shop.js compare <fallback|none|calendar|weekday> [--json]');
+  console.error('       node dist/shop.js map | advise <winter|reviewed>');
   process.exitCode = 2;
 }

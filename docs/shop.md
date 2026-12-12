@@ -20,3 +20,11 @@ Inspect these runs separately. Add `--json` for every transaction discrepancy.
 | `weekday` | Use the last Monday–Friday date. All declared receipts agree and the replacement never consults the old book. | 0 |
 
 Each run makes fresh observations of the same 182 sales and three invalid amounts. Compare paid cents, error code and ordered posting instructions. Check individual entries even if monthly totals agree. A missing control or incomplete matching sample is inconclusive (2). The cutoff denies the candidate's in-memory book adapter. It does not stop an external system. Reference and replacement share the receipt builder. A common error there could escape. Nothing here establishes holiday handling, production reliability, actual transfers or correctness outside this season.
+
+## Challenge the local assistant
+
+Run `node dist/shop.js map` to see the dependency observed in this fixture. Then try `node dist/shop.js advise winter` (expected exit 1). A local decision tree learns whether to hold money from 120 valid sales in January and February. Both months close on weekdays, so two rules fit the examples equally well. Calendar end wins the tie. The engine checks the proposal on the full season and shows where it fails.
+
+Review the two March counterexamples with the shopkeeper. If the closing book is right, run `node dist/shop.js advise reviewed` to include March. Check that the tree now proposes `weekday`. The second run has zero held-out sales. It demonstrates a fit to approved examples and cannot predict handling of future holidays.
+
+The model learns a binary hold decision using three built-in features. It selects only from known policies. The amount is fixed in the fixture. Nothing is applied automatically. No hosted model, account, API key or per-call charge is involved.

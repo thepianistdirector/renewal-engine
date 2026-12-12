@@ -2,11 +2,11 @@
 
 A trade payout can be wrong even when the monthly total matches. A shopkeeper who knows the close calendar can contribute a better test than a maintainer who only sees the code.
 
-Start with the [draft shop checkout](../README.md#rehearse-the-shop-cutoff). The [walkthrough](https://github.com/thepianistdirector/renewal-engine/blob/92f833f3fea5b71399fea7e395d0236f99a908fe/docs/shop.md) is pinned. Use synthetic local data. A payment instruction is observable in this fixture. No money moves.
+Start with the [draft shop checkout](../README.md#rehearse-the-shop-cutoff). The [walkthrough](https://github.com/thepianistdirector/renewal-engine/blob/71c20175cbb133912cf006e196e406e18e09e7c6/docs/shop.md) is pinned. Use synthetic local data. A payment instruction is observable in this fixture. No money moves.
 
 ## A review from first trace to recovery
 
-1. Run `node dist/shop.js map`. A connected comparison can look perfect because settlement still reads the old closing book. Turn off that adapter with `node dist/shop.js compare fallback`. Inspect attempted reads and failures.
+1. Run `node dist/shop.js map`. A connected comparison can look perfect because settlement still reads the old closing book. Turn off that adapter with `node dist/shop.js compare fallback --json`. Expect exit 1. Compare the connected and cutoff reads, then inspect the paid amount, error and ordered postings for each affected transaction.
 2. Challenge `node dist/shop.js advise winter`. The local decision tree sees two months ending on weekdays. It favors a calendar rule. On March 29 that pays 2.50 too much. March 31 cancels the total difference. Ask the operator which date should carry the reserve.
 3. Use `node dist/shop.js window` to test whether moving the feed first would strand a reader. Confirm the dual reader can handle mixed records. The planner cannot tell you when a real queue has drained.
 4. Export March 29 and 31 only. A second agent or a person can propose `weekday` offline. Preview the diff, reject a stale reply, preserve the original note and keep the previous file for recovery. A suggested policy can still fail independent checks.
@@ -41,7 +41,7 @@ Expect exit 1 and four field differences for the calendar suggestion. Reordering
 
 ## One product, several ways to operate it
 
-The [draft client guide](https://github.com/thepianistdirector/renewal-engine/blob/92f833f3fea5b71399fea7e395d0236f99a908fe/docs/shop-clients.md) maps the CLI, callable module API and local MCP to `estate.map`, `migration.window`, `migration.plan`, `behavior.compare` and `recovery.rehearse`. The offline report uses the same domain results. A future interface and embedded assistant should display the exact proposal and evidence before requesting a separate write decision.
+The [draft client guide](https://github.com/thepianistdirector/renewal-engine/blob/71c20175cbb133912cf006e196e406e18e09e7c6/docs/shop-clients.md) maps the CLI, callable module API and local MCP to `estate.map`, `migration.window`, `migration.plan`, `behavior.compare` and `recovery.rehearse`. The offline report uses the same domain results. A future interface and embedded assistant should display the exact proposal and evidence before requesting a separate write decision.
 
 Keep client sign-in local to Codex, Claude Code, Antigravity, T3 Code or another compatible client. Vendor-specific certification remains untested. The local assistant needs no vendor account. A future hosted app or embedded SDK must have a supported provider route of its own. Show the data selection, provider and price before any remote inference. Require explicit authorization. Never forward a consumer token, infer an API entitlement or silently choose another provider.
 

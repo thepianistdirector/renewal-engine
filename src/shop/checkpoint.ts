@@ -1,6 +1,6 @@
 import { batchSource, runBatch, type Batch, type Row } from './batch.js';
 import { createHash } from 'node:crypto';
-import { mkdtempSync, readFileSync, rmSync, unlinkSync, writeFileSync } from 'node:fs';
+import { lstatSync, mkdtempSync, readFileSync, rmSync, unlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
@@ -65,6 +65,11 @@ export function rehearse(mode: Mode) {
   }
 
   function hashes(hasBook: boolean) {
+    // Check the directory entry itself, including dangling links, before
+    // reporting an independent result. Any other lookup error must propagate.
+    if (!hasBook && lstatSync(join(dir, 'book'), { throwIfNoEntry: false })) {
+      throw new Error('Closing book reappeared');
+    }
     return {
       input: hash(read('sales')), config: hash(read('config')), journal: hash(read('journal')),
       book: hasBook ? hash(read('book')) : null, script,

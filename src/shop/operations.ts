@@ -31,7 +31,7 @@ export function listOperations() {
 export class InvalidOperation extends Error {}
 
 // Validate before a local batch consumes a worker slot. No fixture runs here.
-export function prepare(name: string, input: unknown) {
+function bindOperation(name: string, input: unknown) {
   const op = operations.find(o => o.name === name);
   if (!op || !input || typeof input !== 'object' || Array.isArray(input)) {
     throw new InvalidOperation('Unknown operation or invalid argument object');
@@ -47,7 +47,14 @@ export function prepare(name: string, input: unknown) {
   return () => op.run(value);
 }
 
+export function prepare(name: string, input: unknown) {
+  const run = bindOperation(name, input);
+  return () => {
+    const result = run();
+    return { ...result, limits: [...result.limits] };
+  };
+}
+
 export function invoke(name: string, input: unknown) {
-  const result = prepare(name, input)();
-  return { ...result, limits: [...result.limits] };
+  return prepare(name, input)();
 }

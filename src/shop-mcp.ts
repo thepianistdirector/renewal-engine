@@ -77,7 +77,10 @@ function enqueue(raw: string, id: unknown) {
   pending = pending.then(async () => {
     try {
       const worker = new Worker(new URL(import.meta.url), { workerData: raw });
-      const [reply] = await once(worker, 'message');
+      const reply = await Promise.race([
+        once(worker, 'message').then(([value]) => value),
+        once(worker, 'exit').then(() => error(id, -32603, 'Local batch exited without a result')),
+      ]);
       await send(reply);
     } catch {
       await send(error(id, -32603, 'Local batch failed'));

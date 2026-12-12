@@ -50,7 +50,7 @@ export function localFiles([op, file, target, ...args]: string[]): number {
     const reply = read(target);
     const review = preview(input, JSON.parse(reply));
     console.log(JSON.stringify(review, null, 2));
-    if (review.decision !== 'matched') return 1;
+    if (review.decision !== 'matched') return review.decision === 'blocked' ? 1 : 2;
     if (op === 'accept') {
       if (args[0] !== review.reviewId || read(file) !== input || read(target) !== reply) {
         throw new Error('Review changed. Preview again.');

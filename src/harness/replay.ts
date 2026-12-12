@@ -1,6 +1,6 @@
 import { isDeepStrictEqual } from 'node:util';
 import { normalize } from './normalizers.js';
-import { checkJsonNumbers, type Observation, type RecordedCase, type Suite } from './suite.js';
+import { checkJsonNumbers, parseJsonText, type Observation, type RecordedCase, type Suite } from './suite.js';
 
 export interface Mismatch {
   field: string;
@@ -20,7 +20,7 @@ export function checkOrigin(url: string) {
   }
 }
 
-function compare(item: RecordedCase, actual: Observation, partial = false, repeated = false) {
+function compare(item: RecordedCase, actual: Observation, partial = false, repeated = false, raw = false) {
   const expected = item.expected;
   const mismatches: Mismatch[] = [];
   const sensitive = item.normalizers?.some(rule => rule.kind === 'secret');
@@ -34,7 +34,8 @@ function compare(item: RecordedCase, actual: Observation, partial = false, repea
   for (const [key, value] of Object.entries(expected.headers)) {
     const name = key.toLowerCase();
     // Before normalization only compare headers that need no cleaner.
-    if (partial && item.normalizers?.some(r => 'header' in r && r.header.toLowerCase() === name)) continue;
+    if (raw && sensitive && value.includes('<redacted>')) continue;
+    if (raw && item.normalizers?.some(r => 'header' in r && r.header.toLowerCase() === name)) continue;
     if (partial && repeated && name === 'set-cookie') continue;
     check('headers.' + name, value, Object.hasOwn(actual.headers, name) ? actual.headers[name] : null);
   }
@@ -61,7 +62,15 @@ async function request(origin: string, item: RecordedCase, timeoutMs: number): P
     const repeated = response.headers.getSetCookie().length > 1;
     if (repeated) delete headers['set-cookie'];
     const envelope = { status: response.status, headers, bodyType };
-    observed = compare(item, { ...envelope, body: null }, true, repeated);
+    // Preserve known differences even if the body cannot be read. Header
+    // cleaners may also redact echoes in otherwise unrelated headers.
+    const partial = { ...envelope, body: null };
+    try {
+      const cleaned = normalize(partial, (item.normalizers ?? []).filter(rule => 'header' in rule));
+      observed = compare(item, cleaned, true, repeated);
+    } catch {
+      observed = compare(item, partial, true, repeated, true);
+    }
     const selectsCookies = Object.keys(item.expected.headers).some(k => k.toLowerCase() === 'set-cookie')
       || item.normalizers?.some(r => 'header' in r && r.header.toLowerCase() === 'set-cookie');
     if (repeated && selectsCookies) {
@@ -79,8 +88,8 @@ async function request(origin: string, item: RecordedCase, timeoutMs: number): P
         chunks.push(Buffer.from(chunk));
       }
     }
-    const text = new TextDecoder('utf-8', { fatal: true }).decode(Buffer.concat(chunks));
-    const body: unknown = bodyType === 'json' ? JSON.parse(text) : text;
+    const text = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(Buffer.concat(chunks));
+    const body: unknown = bodyType === 'json' ? parseJsonText(text) : text;
     if (bodyType === 'json') checkJsonNumbers(body, 'body');
     stage = 'normalization';
     const actual = normalize({ ...envelope, body }, item.normalizers ?? []);

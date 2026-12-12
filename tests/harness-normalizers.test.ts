@@ -65,3 +65,17 @@ it('preserves host-like path text alongside a genuine dynamic port', () => {
   expect(clean(1234)).not.toBe(clean(5678));
   expect(clean(1234)).toBe('https://example.org/assets/localhost:1234/logo http://localhost:<port>/a 127.0.0.1:<port>');
 });
+
+it('masks the union of overlapping echoes in headers and values', () => {
+  const headers = { a: 'abcd', b: 'cdef', echo: 'abcdef!' };
+  const result = normalize({ ...response, headers, body: ['abcdef!', 'cdef', 'abcd'] },
+    [{ kind: 'secret', header: 'b' }, { kind: 'secret', header: 'a' }]);
+  expect(result.headers.echo).toBe('<redacted>!');
+  expect(result.body).toEqual(['<redacted>!', '<redacted>', '<redacted>']);
+});
+
+it('recognizes a quoted loopback URL without masking a port in a path', () => {
+  const body = '<a href="http://127.0.0.1:41234/">/localhost:41234</a>';
+  expect(normalize({ ...response, bodyType: 'text', body }, [{ kind: 'port' }]).body)
+    .toBe('<a href="http://127.0.0.1:<port>/">/localhost:41234</a>');
+});

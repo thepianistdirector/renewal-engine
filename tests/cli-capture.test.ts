@@ -1,10 +1,10 @@
 import { execFile, spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { once } from 'node:events';
 import type { AddressInfo } from 'node:net';
 import type { Server } from 'node:http';
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import { createApp } from '../fixtures/express-4-to-5/app.mjs';
 import express4 from 'express4';
 
@@ -77,4 +77,25 @@ it('dispatches capture and help consistently from the module', async () => {
   const run = await runCli(['capture', '--suite', 'missing', '--url', 'http://127.0.0.1:1']);
   expect(run.stderr).toContain('Could not read suite');
   expect((await runCli(['-h', 'a', 'b'])).exitCode).toBe(0);
+});
+
+it('removes only its own empty reservation if replay fails', async ({ onTestFinished }) => {
+  const { capture } = await import('../src/commands/capture.js');
+  const replay = await import('../src/harness/replay.js');
+  const dir = mkdtempSync(tmpdir() + '/capture-');
+  onTestFinished(() => { vi.restoreAllMocks(); rmSync(dir, { recursive: true }); });
+  const file = dir + '/suite.json';
+  const out = dir + '/report';
+  writeFileSync(file, readFileSync('docs/recordings.md', 'utf8').split('```json')[1]!.split('```')[0]!);
+  const args = ['--suite', file, '--url', 'http://127.0.0.1:3210', '--out', out];
+  const stub = vi.spyOn(replay, 'replaySuite').mockRejectedValueOnce(new Error('aborted'));
+  expect((await capture(args)).exitCode).toBe(2);
+  expect(existsSync(out)).toBe(false);
+  stub.mockImplementationOnce(async () => {
+    rmSync(out);
+    writeFileSync(out, '');
+    throw new Error('replaced');
+  });
+  expect((await capture(args)).exitCode).toBe(2);
+  expect(existsSync(out)).toBe(true);
 });

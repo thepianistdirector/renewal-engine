@@ -148,7 +148,7 @@ async function rehearse(mode: string) {
     const faults = await run(dir, 'Negative control', '5.1.0', measured);
     const detected = faults.some(d => d.id === 'redirect' && d.field === 'status'
       && d.expected === 301 && d.actual === 302);
-    if (!detected || faults.some(d => d.id !== 'redirect' || !['status', 'body'].includes(d.field))) {
+    if (!detected || faults.some(d => d.incomplete || d.id !== 'redirect' || !['status', 'body'].includes(d.field))) {
       throw new Error('Missing or unexpected fault signal');
     }
     console.log('CAUGHT redirect status 301 -> 302');

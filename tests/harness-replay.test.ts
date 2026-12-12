@@ -82,3 +82,27 @@ it('keeps known status and headers on decoding or normalization failure', async 
     { field: 'headers.location', actual: '<hidden>' }, { field: 'normalization' }]);
   expect(JSON.stringify(hidden)).not.toContain('oops');
 });
+
+it.each([['1.0000000000000001', 1], ['1e-400', 0]] as const)(
+  'refuses a response number rounded from %s', async (raw, amount) => {
+    const item = { ...sample, expected: { ...sample.expected, status: 200, headers: {}, body: { amount } } };
+    expect(await observe({}, '{"amount":' + raw + '}', item))
+      .toMatchObject([{ field: 'body', incomplete: true }]);
+  });
+
+it('preserves a leading BOM in text and refuses it in JSON', async () => {
+  const expected = { ...sample.expected, status: 200, headers: {}, body: 'same', bodyType: 'text' as const };
+  expect(await observe({}, '\uFEFFsame', { ...sample, expected })).toMatchObject([{ field: 'body', actual: '\uFEFFsame' }]);
+  expect(await observe({}, '\uFEFF{}', { ...sample, expected: { ...expected, bodyType: 'json', body: {} } }))
+    .toMatchObject([{ field: 'body', incomplete: true }]);
+});
+
+it('normalizes a secret echo before reporting a partial observation', async () => {
+  const headers = { 'x-token': 'sensitive-token', 'x-echo': 'sensitive-token' };
+  const result = await observe(headers, '{', { ...sample,
+    normalizers: [{ kind: 'secret', header: 'x-token' }],
+    expected: { ...sample.expected, headers: { 'x-echo': '<redacted>' } },
+  }, 500);
+  expect(result.map(m => m.field)).toEqual(['status', 'body']);
+  expect(JSON.stringify(result)).not.toContain('sensitive-token');
+});

@@ -51,3 +51,22 @@ it('treats a stalled candidate as missing evidence and still verifies rollback',
   expect(run.stdout).not.toContain('REGRESSION health');
   expect(run.stdout).toContain('Rollback 4.21.2: 8/8');
 }, 18000);
+
+it('requires a complete negative control even when the redirect status changed', () => {
+  const script = `
+    const send = globalThis.fetch;
+    let redirects = 0;
+    globalThis.fetch = async (url, options) => {
+      const response = await send(url, options);
+      if (url.pathname !== '/legacy-redirect' || ++redirects !== 3) return response;
+      await response.body?.cancel();
+      return new Response(Uint8Array.of(255), { status: response.status, headers: response.headers });
+    };
+    await import('./dist/demo.js');
+  `;
+  const run = spawnSync(process.execPath, ['--input-type=module', '-e', script], { encoding: 'utf8', timeout: 12000 });
+  expect(run.status, run.stdout).toBe(2);
+  expect(run.stdout).toContain('INCONCLUSIVE');
+  expect(run.stdout).not.toContain('CAUGHT redirect');
+  expect(run.stdout).toContain('Rollback 4.21.2: 8/8');
+}, 15000);

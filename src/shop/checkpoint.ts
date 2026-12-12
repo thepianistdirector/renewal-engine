@@ -1,17 +1,14 @@
-import { spawnSync } from 'node:child_process';
+import { batchSource, runBatch, type Batch, type Row } from './batch.js';
 import { createHash } from 'node:crypto';
 import { mkdtempSync, readFileSync, rmSync, unlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
-import { limits, observe, reconcile, season, type Receipt } from './settlement.js';
+import { limits, observe, reconcile, season } from './settlement.js';
 
-const scriptHash = 'b9245cb8cd895e3686bf38ed51a9d2c5882e75b8e2f78558370530e6ec78fc32';
 const hash = (data: string) => createHash('sha256').update(data).digest('hex');
 export type Mode = 'calendar' | 'weekday' | 'interrupt';
 type Policy = 'book' | 'none' | Exclude<Mode, 'interrupt'>;
-type Row = { id: string; receipt: Receipt };
-type Batch = { python: string; receipts: Row[] };
 type Entry = { key: string; cents: number };
 
 function postings(rows: Row[]): Entry[] {
@@ -42,8 +39,7 @@ function decode(text: string, layout: 1 | 2): Entry[] {
 
 export function rehearse(mode: Mode) {
   if (!['calendar', 'weekday', 'interrupt'].includes(mode)) throw new Error('Unsupported rehearsal');
-  const script = readFileSync(new URL('../../fixtures/shop/settle.py', import.meta.url), 'utf8');
-  if (hash(script) !== scriptHash) throw new Error('Unrecognized Python fixture');
+  const script = batchSource();
   const dir = mkdtempSync(join(tmpdir(), 'renewal-shop-'));
   const read = (file: string) => readFileSync(join(dir, file), 'utf8');
   const save = (file: string, data: string) => writeFileSync(join(dir, file), data);
@@ -52,11 +48,8 @@ export function rehearse(mode: Mode) {
   const entries = postings(expected);
 
   function run(): Batch {
-    const child = spawnSync('python3', ['-I', '-S', '-B', 'settle.py'], {
-      cwd: dir, encoding: 'utf8', env: { PATH: process.env.PATH }, timeout: 5000, maxBuffer: 512 * 1024,
-    });
-    if (child.status !== 0) throw new Error('Python 3 batch unavailable, failed or timed out');
-    const batch: Batch = JSON.parse(child.stdout);
+    const batch = runBatch(dir);
+    if (!batch) throw new Error('Incompatible sales layout');
     if (!isDeepStrictEqual(batch.receipts.map(r => r.id), expected.map(r => r.id))) {
       throw new Error('Missing, reordered or duplicate receipt');
     }

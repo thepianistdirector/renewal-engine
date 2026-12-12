@@ -8,13 +8,14 @@ import sys
 
 def transactions(layout):
     for line in Path("sales").read_text(encoding="utf-8").splitlines():
-        if layout == "tab/1":
+        encoding = "jsonl/2" if line.startswith("{") else "tab/1"
+        if layout not in (encoding, "dual"):
+            raise SystemExit(42)
+        if encoding == "tab/1":
             key, date, channel, amount = line.split("\t")
             yield dict(id=key, date=date, channel=channel, cents=int(amount))
-        elif layout == "jsonl/2":
-            yield json.loads(line)
         else:
-            raise ValueError("Unknown layout")
+            yield json.loads(line)
 
 
 def close(date, policy):

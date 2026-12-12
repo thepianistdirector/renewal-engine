@@ -76,3 +76,17 @@ node "$shop" check next.json
 Keep using `policy.json` to reject or undo the choice. A changed source, even a hand-edited note, requires a fresh export. A different correction requires a fresh preview. Never treat a review ID as human authentication. The local operator controls writes. Use trusted directories and small regular JSON files (up to 64 KiB). Creation is exclusive. If an export stops halfway, inspect the partial folder and retry with a fresh name.
 
 See [client operations](shop-clients.md) for the module API, local MCP transport and permission boundaries.
+
+## Which component can change first?
+
+Run `node dist/shop.js window`. Treat the Node sales producer and Python batch reader as independently released components in one isolated fixture. The command tries nine combinations. Each feed carries all 185 synthetic transactions. A mixed feed alternates old tab records and new JSON lines. Incompatible readers explicitly refuse a layout. A Python startup failure is inconclusive.
+
+Look for this safe sequence of observed combinations.
+
+1. Start with tab sales and the old reader.
+2. Introduce a reader that accepts both encodings while the feed is still tabular.
+3. Rehearse mixed traffic. Keep the dual reader during the entire transition.
+4. Move to JSON Lines and verify there are no tab records left before retiring dual support.
+5. Test the new reader alone. For rollback, restore the dual reader before reintroducing tab data.
+
+The planner must refuse a route if the mixed stage loses even one receipt. It models the boundary between repositories without opening a second repository. It cannot observe a live queue or establish how long production traffic would take to drain.

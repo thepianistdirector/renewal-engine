@@ -1,3 +1,4 @@
+import { compatibilityWindow } from './window.js';
 import { advise, dependencyMap } from './adviser.js';
 import { rehearse, type Mode } from './checkpoint.js';
 import { compare, rules, type Rule } from './settlement.js';
@@ -5,6 +6,8 @@ import { compare, rules, type Rule } from './settlement.js';
 const operations = [
   { name: 'estate.map', description: 'List observed calls to the fictional closing book.',
     parameter: '', values: [], run: () => dependencyMap() },
+  { name: 'migration.window', description: 'Check three local feed formats against three Python reader modes.',
+    parameter: '', values: [], run: () => compatibilityWindow() },
   { name: 'migration.plan', description: 'Train a local shop rule and challenge it against the season.',
     parameter: 'mode', values: ['winter', 'reviewed'], run: (v: string) => advise(v as 'winter' | 'reviewed') },
   { name: 'behavior.compare', description: 'Compare connected and disconnected shop receipts.',
@@ -33,8 +36,8 @@ export function invoke(name: string, input: unknown) {
     throw new InvalidOperation('Unknown operation or invalid argument object');
   }
   const keys = Object.keys(input);
-  if (op.name === 'estate.map') {
-    if (keys.length) throw new InvalidOperation('Map takes no arguments');
+  if (!op.parameter) {
+    if (keys.length) throw new InvalidOperation('Operation takes no arguments');
     return op.run();
   }
   const value = (input as Record<string, unknown>)[op.parameter];

@@ -23,6 +23,7 @@ const call = (name: string, args: object) => ({
 it('uses the same domain results over CLI, local calls and stdio without an account', () => {
   const cases = [
     ['estate.map', {}, ['map']],
+    ['migration.window', {}, ['window']],
     ['migration.plan', { mode: 'winter' }, ['advise', 'winter']],
     ['behavior.compare', { rule: 'calendar' }, ['compare', 'calendar', '--json']],
     ['recovery.rehearse', { mode: 'interrupt' }, ['rehearse', 'interrupt']],

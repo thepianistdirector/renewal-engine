@@ -138,11 +138,32 @@ export function parseSuite(value: unknown): Suite {
   return value as Suite;
 }
 
+// Compare decimal values without expanding exponents or relying on a rounded Number.
+function decimal(token: string): string {
+  const [mantissa, exponent = '0'] = token.split(/[eE]/);
+  const [whole, fraction = ''] = mantissa!.replace(/^-/, '').split('.');
+  const digits = (whole + fraction).replace(/^0+/, '');
+  if (!digits) return '0';
+  let end = digits.length;
+  while (digits[end - 1] === '0') end--;
+  const scale = Number(exponent) - fraction.length + (digits.length - end);
+  return (token.startsWith('-') ? '-' : '') + digits.slice(0, end) + 'e' + scale;
+}
+
+export function parseJsonText(input: string): unknown {
+  return JSON.parse(input, (_key: string, value: unknown, context?: { source?: string }) => {
+    if (typeof value === 'number') {
+      check(Number.isFinite(value) && !!context?.source && decimal(context.source) === decimal(String(value)), '$');
+    }
+    return value;
+  });
+}
+
 export function loadSuite(path: string): Suite {
-  const input = readFileSync(path, 'utf8');
+  const input = readFileSync(path);
   let data: unknown;
   try {
-    data = JSON.parse(input);
+    data = parseJsonText(new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(input));
   } catch {
     throw new Error('$: invalid JSON');
   }

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { isMainThread, parentPort, Worker, workerData } from 'node:worker_threads';
 import { once } from 'node:events';
-import { InvalidOperation, invoke, listOperations } from './shop/operations.js';
+import { InvalidOperation, invoke, listOperations, prepare } from './shop/operations.js';
 
 const supported = ['2025-11-25', '2025-06-18', '2025-03-26'];
 const maxLine = 16384;
@@ -51,7 +51,12 @@ function respond(raw: string) {
   if (method !== 'tools/call') return error(id, -32601, 'Method not found');
   if (typeof params.name !== 'string') return error(id, -32602, 'Missing operation');
   try {
-    const result = invoke(params.name, params.arguments === undefined ? {} : params.arguments);
+    const args = params.arguments === undefined ? {} : params.arguments;
+    if (isMainThread && listOperations().some(t => t.name === params.name && !t.annotations.readOnlyHint)) {
+      prepare(params.name, args);
+      return enqueue(raw, id);
+    }
+    const result = invoke(params.name, args);
     return ok({ structuredContent: result, content: [{ type: 'text', text: JSON.stringify(result) }] });
   } catch (e) {
     if (e instanceof InvalidOperation) return error(id, -32602, e.message);
@@ -66,30 +71,23 @@ async function send(reply: unknown) {
 // Run bounded batches serially outside the transport thread so ping stays responsive.
 let pending = Promise.resolve();
 let queued = 0;
-async function dispatch(raw: string, overflow: boolean) {
-  if (overflow) return send(error(null, -32600, 'Frame too long'));
-  if (state === 'ready') {
-    let message: unknown;
-    try { message = JSON.parse(raw); } catch { return send(error(null, -32700, 'Parse error')); }
-    if (record(message) && message.method === 'tools/call' && record(message.params)) {
-      const name = message.params.name;
-      if (listOperations().some(t => t.name === name && !t.annotations.readOnlyHint)) {
-        if (queued >= 8) await pending;
-        queued++;
-        pending = pending.then(async () => {
-          try {
-            const worker = new Worker(new URL(import.meta.url), { workerData: raw });
-            const [reply] = await once(worker, 'message');
-            await send(reply);
-          } catch {
-            await send(error(message.id, -32603, 'Local batch failed'));
-          } finally { queued--; }
-        });
-        return;
-      }
-    }
-  }
-  await send(respond(raw));
+function enqueue(raw: string, id: unknown) {
+  if (queued >= 8) return error(id, -32001, 'Local batch queue full');
+  queued++;
+  pending = pending.then(async () => {
+    try {
+      const worker = new Worker(new URL(import.meta.url), { workerData: raw });
+      const [reply] = await once(worker, 'message');
+      await send(reply);
+    } catch {
+      await send(error(id, -32603, 'Local batch failed'));
+    } finally { queued--; }
+  });
+  // The worker will answer this request. Keep reading pings and other frames.
+}
+
+function dispatch(raw: string, overflow: boolean) {
+  return send(overflow ? error(null, -32600, 'Frame too long') : respond(raw));
 }
 
 if (!isMainThread) {

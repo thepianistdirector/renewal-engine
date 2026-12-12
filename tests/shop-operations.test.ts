@@ -95,3 +95,17 @@ it('identifies operations that create temporary files', () => {
     expect(tool.annotations.readOnlyHint).toBe(!tool.name.includes('rehearse') && !tool.name.includes('window'));
   }
 });
+
+it('bounds the batch queue without delaying ping or scheduling malformed messages', () => {
+  const job = call('recovery.rehearse', { mode: 'interrupt' });
+  const batch = Array.from({ length: 9 }, (_, i) => ({ ...job, id: i + 10 }));
+  const replies = session([...start, { ...job, id: undefined }, { ...job, id: { private: true } },
+    { ...job, jsonrpc: '1.0' }, call('recovery.rehearse', { mode: 'unknown' }), ...batch, { jsonrpc: '2.0', id: 90, method: 'ping' }]);
+  expect(replies.slice(1, 6)).toMatchObject([
+    { id: null, error: { code: -32600 } }, { id: null, error: { code: -32600 } },
+    { id: 'recovery.rehearse', error: { code: -32602 } },
+    { id: 18, error: { code: -32001 } }, { id: 90, result: {} },
+  ]);
+  expect(replies.slice(6).map(r => r.id)).toEqual([10, 11, 12, 13, 14, 15, 16, 17]);
+  for (const reply of replies.slice(6)) expect(reply.result.structuredContent.decision).toBe('interrupted');
+}, 12000);

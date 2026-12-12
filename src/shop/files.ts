@@ -14,6 +14,11 @@ function read(file: string) {
   }
 }
 
+function destination(path: string) {
+  if (path.startsWith('-')) throw new Error('Expected a destination path. Use ./ for names starting with a dash.');
+  return path;
+}
+
 function create(file: string, data: unknown) {
   const text = typeof data === 'string' ? data : JSON.stringify(data, null, 2) + '\n';
   writeFileSync(file, text, { flag: 'wx', mode: 0o600 });
@@ -22,13 +27,13 @@ function create(file: string, data: unknown) {
 export function localFiles([op, file, target, ...args]: string[]): number {
   if (!file) throw new Error('Missing policy');
   if (op === 'init' && target === undefined) {
-    create(file, newPolicy());
+    create(destination(file), newPolicy());
     return 0;
   }
   const input = read(file);
   if (op === 'export' && target) {
     const bundle = packet(input, args);
-    mkdirSync(target, { mode: 0o700 });
+    mkdirSync(destination(target), { mode: 0o700 });
     create(join(target, 'evidence.json'), bundle.evidence);
     create(join(target, 'proposal.json'), bundle.proposal);
     create(join(target, 'README.md'), bundle.guide);
@@ -53,7 +58,7 @@ export function localFiles([op, file, target, ...args]: string[]): number {
       // A compact input may already be at the reader's byte limit.
       const next = JSON.stringify({ ...readPolicy(input), rule: review.diff.after });
       if (Buffer.byteLength(next) > 65536) throw new Error('Reviewed policy exceeds the byte limit');
-      create(args[1]!, next);
+      create(destination(args[1]!), next);
     }
     return 0;
   }
